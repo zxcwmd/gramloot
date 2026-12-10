@@ -11,7 +11,7 @@
 
 ## Как открыть в Telegram для проверки
 
-1. Один раз включи GitHub Pages в репозитории: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Workflow соберёт сайт из ветки и опубликует его на `https://zxcwmd.github.io/gramloot/`. Дождись успешного запуска `Deploy GramLoot to GitHub Pages` во вкладке **Actions**.
+1. Один раз включи GitHub Pages в репозитории: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Затем открой **Actions** и перезапусти последний запуск `Deploy GramLoot to GitHub Pages` (первый запуск до включения Pages завершился ошибкой). Успешный workflow опубликует сайт на `https://zxcwmd.github.io/gramloot/`; дальнейшие push в `main` или `arena/**` запускают публикацию автоматически.
 2. Создай своего тестового бота в `@BotFather` либо выбери уже существующего. В настройках бота подключи `https://zxcwmd.github.io/gramloot/` как **Main App** или **Menu Button Web App**. Telegram предлагает настроить это через `/setmenubutton` или **Bot Settings → Menu Button**; для основной кнопки профиля используй настройку Main Mini App.
 3. Открой карточку бота и запусти Mini App через настроенную кнопку. Проверь главную страницу и переходы между четырьмя играми; Telegram BackButton должен возвращать на главный экран.
 

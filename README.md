@@ -29,7 +29,7 @@ npm run build
 
 ## Бесплатный хостинг
 
-Для публичного репозитория добавлен workflow GitHub Pages: `.github/workflows/deploy-pages.yml`. Один раз включи **Settings → Pages → Build and deployment → Source: GitHub Actions**. После push в `main` или `arena/**` workflow соберёт сайт и опубликует его на `https://zxcwmd.github.io/gramloot/`. Детали запуска в Telegram — в [`docs/TELEGRAM_MINI_APP.md`](docs/TELEGRAM_MINI_APP.md).
+Для публичного репозитория добавлен workflow GitHub Pages: `.github/workflows/deploy-pages.yml`. Включи **Settings → Pages → Build and deployment → Source: GitHub Actions**, затем перезапусти последний workflow во вкладке **Actions**. После успешного запуска сайт будет на `https://zxcwmd.github.io/gramloot/`; последующие push в `main` или `arena/**` публикуются автоматически. Детали запуска в Telegram — в [`docs/TELEGRAM_MINI_APP.md`](docs/TELEGRAM_MINI_APP.md).
 
 ## Важно: платежи и вывод
 
