@@ -27,6 +27,10 @@ npm run typecheck
 npm run build
 ```
 
+## Бесплатный хостинг
+
+Для публичного репозитория добавлен workflow GitHub Pages: `.github/workflows/deploy-pages.yml`. Один раз включи **Settings → Pages → Build and deployment → Source: GitHub Actions**. После push в `main` или `arena/**` workflow соберёт сайт и опубликует его на `https://zxcwmd.github.io/gramloot/`. Детали запуска в Telegram — в [`docs/TELEGRAM_MINI_APP.md`](docs/TELEGRAM_MINI_APP.md).
+
 ## Важно: платежи и вывод
 
 Это **демо**, а не казино с реальными платежами: стартовый баланс и результаты игр существуют только в браузере, а пробное пополнение не создаёт транзакцию. В приложении нет пополнения через Telegram invoice, подключения TON-кошелька, реального начисления NFT или вывода средств. Перед запуском с реальными ценностями нужна серверная интеграция и проверка транзакций — подробности в [`docs/PAYMENTS.md`](docs/PAYMENTS.md).

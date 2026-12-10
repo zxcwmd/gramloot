@@ -39,6 +39,7 @@ import {
   makeOwnedGift,
 } from './data';
 import type { CaseDrop, Currency, Gift as GiftItem, LootCase, OwnedGift, Wallet } from './data';
+import { publicAsset } from './lib/assets';
 
 type Page = 'home' | 'upgrade' | 'cases' | 'mansion' | 'plinko' | 'collection' | 'profile';
 type UpgradeOutcome = 'won' | 'lost' | 'insufficient';
@@ -105,7 +106,7 @@ const gameCards: {
     title: 'Апгрейдер',
     subtitle: 'Поменяй обычный лут на редкий',
     badge: 'ШАНС ДО 87%',
-    image: '/gifts/durovs-cap.webp',
+    image: publicAsset('gifts/durovs-cap.webp'),
     className: 'tile-upgrade',
     icon: Sparkles,
   },
@@ -114,7 +115,7 @@ const gameCards: {
     title: 'Кейсы',
     subtitle: 'Открывай коробки с подарками',
     badge: 'ОТ 45 ⭐',
-    image: '/gifts/star-notepad.png',
+    image: publicAsset('gifts/star-notepad.png'),
     className: 'tile-cases',
     icon: Package,
   },
@@ -123,7 +124,7 @@ const gameCards: {
     title: 'Особняк',
     subtitle: 'Поднимайся этаж за этажом',
     badge: '5 ЭТАЖЕЙ',
-    image: '/gifts/toy-bear.jpg',
+    image: publicAsset('gifts/toy-bear.jpg'),
     className: 'tile-mansion',
     icon: DoorOpen,
   },
@@ -132,7 +133,7 @@ const gameCards: {
     title: 'Плинко',
     subtitle: 'Поймай множитель на поле',
     badge: 'ДО X18',
-    image: '/gifts/heart-locket.png',
+    image: publicAsset('gifts/heart-locket.png'),
     className: 'tile-plinko',
     icon: Target,
   },
@@ -446,7 +447,7 @@ function HomePage({
         <span className="banner-art-wrap">
           <span className="banner-orbit orbit-one" />
           <span className="banner-orbit orbit-two" />
-          <img src="/gifts/durovs-cap.webp" alt="Коллекционный подарок Durov's Cap" />
+          <img src={publicAsset('gifts/durovs-cap.webp')} alt="Коллекционный подарок Durov's Cap" />
         </span>
         <span className="banner-caption">TON<br />COLLECTIBLES</span>
       </button>
