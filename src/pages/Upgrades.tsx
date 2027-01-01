@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronsUp, ArrowRight, Package, Sparkles, Check, X, Gift } from 'lucide-react';
+import { ChevronsUp, ArrowRight, Package, Sparkles, Check, X, Gift, Search } from 'lucide-react';
 import { useGame } from '../store/GameContext';
 import { ITEMS, ITEM_BY_ID, RARITY_META } from '../lib/data';
 import type { ItemTemplate } from '../lib/types';
 import { fmt } from '../lib/format';
-import { ItemArt, RarityBadge } from '../components/ItemArt';
+import { ItemVisual, RarityBadge } from '../components/ItemArt';
+import { useNftCatalog, dynamicNftItems, resolveOwnedItem } from '../lib/nft';
 import { PageHeader, EmptyState, HistoryList } from '../components/UI';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -27,19 +28,30 @@ export default function Upgrades() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0); // 0..1 анимация круга
   const [resultText, setResultText] = useState('');
+  const [targetSearch, setTargetSearch] = useState('');
+  const nftCatalog = useNftCatalog();
+  const extraTargets = useMemo(() => dynamicNftItems(nftCatalog.records), [nftCatalog.records]);
   const rafRef = useRef<number | null>(null);
 
   const sourceOwned = inventory.find((i) => i.uid === sourceUid) ?? inventory[0] ?? null;
-  const sourceItem: ItemTemplate | null = sourceOwned ? ITEM_BY_ID[sourceOwned.itemId] : null;
-  const targetItem = ITEM_BY_ID[targetId];
+  const sourceItem: ItemTemplate | null = sourceOwned ? resolveOwnedItem(sourceOwned, nftCatalog.records) : null;
+  const targetItem: ItemTemplate = ITEM_BY_ID[targetId] ?? extraTargets.find((i) => i.id === targetId) ?? ITEMS.find((i) => i.id === 'crystal-plane')!;
 
   // целевые предметы — дороже выбранного источника (или все, если источника нет)
   const targets = useMemo(() => {
-    const all = ITEMS.slice().sort((a, b) => a.value - b.value);
+    const all = [...ITEMS, ...extraTargets].sort((a, b) => a.value - b.value);
     if (!sourceItem) return all;
     const higher = all.filter((i) => i.value > sourceItem.value);
     return higher.length > 0 ? higher : all;
-  }, [sourceItem]);
+  }, [sourceItem, extraTargets]);
+
+  const searchedTargets = useMemo(() => {
+    const q = targetSearch.trim().toLowerCase();
+    if (!q) return targets;
+    return targets.filter((i) =>
+      `${i.name} ${i.nft?.collection || ''} ${i.nft?.modelName || ''} ${RARITY_META[i.rarity].label}`.toLowerCase().includes(q),
+    );
+  }, [targets, targetSearch]);
 
   useEffect(() => {
     if (sourceItem && targetItem && targetItem.value <= sourceItem.value) {
@@ -86,7 +98,7 @@ export default function Upgrades() {
         // финал
         if (success) {
           removeItem(sourceOwned.uid);
-          addItem(targetItem.id, 'Успешный апгрейд');
+          addItem(targetItem.id, 'Успешный апгрейд', targetItem);
           setPhase('success');
           setResultText(`«${sourceItem.name}» превратился в «${targetItem.name}»!`);
           sfx.bigWin(save.settings.sound);
@@ -168,7 +180,7 @@ export default function Upgrades() {
                 {sourceItem ? (
                   <>
                     <motion.div animate={spinning ? { scale: [1, 1.06, 1] } : { y: [0, -4, 0] }} transition={spinning ? { duration: 0.6, repeat: Infinity } : { duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
-                      <ItemArt item={sourceItem} size={92} />
+                      <ItemVisual item={sourceItem} records={nftCatalog.records} size={92} />
                     </motion.div>
                     <div className="font-bold text-sm leading-tight line-clamp-2 min-h-[36px]">{sourceItem.name}</div>
                     <RarityBadge rarity={sourceItem.rarity} small />
@@ -195,7 +207,7 @@ export default function Upgrades() {
               <div className="flex flex-col items-center text-center gap-2 min-w-0">
                 <div className="text-[11px] font-black uppercase tracking-wider text-muted">Цель</div>
                 <motion.div animate={phase === 'success' ? { scale: [1, 1.15, 1], rotate: [0, -4, 0] } : { y: [0, -4, 0] }} transition={{ duration: phase === 'success' ? 0.6 : 3, repeat: phase === 'success' ? 0 : Infinity, ease: 'easeInOut' }}>
-                  <ItemArt item={targetItem} size={92} />
+                  <ItemVisual item={targetItem} records={nftCatalog.records} size={92} />
                 </motion.div>
                 <div className="font-bold text-sm leading-tight line-clamp-2 min-h-[36px]">{targetItem.name}</div>
                 <RarityBadge rarity={targetItem.rarity} small />
@@ -308,7 +320,7 @@ export default function Upgrades() {
             ) : (
               <div className="grid grid-cols-3 gap-2 max-h-[320px] overflow-y-auto pr-1">
                 {inventory.map((owned) => {
-                  const item = ITEM_BY_ID[owned.itemId];
+                  const item = resolveOwnedItem(owned, nftCatalog.records);
                   if (!item) return null;
                   const active = sourceOwned?.uid === owned.uid;
                   return (
@@ -325,7 +337,7 @@ export default function Upgrades() {
                         active ? 'border-fuchsia-400 shadow-[0_0_16px_rgba(217,70,239,.4)]' : 'border-line hover:border-accent/50'
                       }`}
                     >
-                      <ItemArt item={item} size={48} />
+                      <ItemVisual item={item} records={nftCatalog.records} size={48} />
                       <span className="text-[10px] font-bold leading-tight line-clamp-2 min-h-[24px]">{item.name}</span>
                       <span className="text-[10px] font-extrabold" style={{ color: RARITY_META[item.rarity].color }}>{fmt(item.value)}</span>
                     </button>
@@ -339,8 +351,20 @@ export default function Upgrades() {
           <div className="bg-panel border border-line rounded-[24px] p-4 sm:p-5 shadow-soft">
             <h3 className="font-extrabold mb-1">Целевой предмет</h3>
             <p className="text-xs text-muted mb-3">Чем дороже цель — тем ниже шанс. Предметы дороже источника.</p>
+            <div className="relative mb-3">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-soft" />
+              <input
+                value={targetSearch}
+                onChange={(e) => setTargetSearch(e.target.value)}
+                placeholder="Поиск: коллекция, модель, редкость…"
+                className="w-full h-11 rounded-2xl bg-[var(--input-bg)] border border-line pl-9 pr-3 text-sm font-semibold outline-none focus:border-accent placeholder:text-soft"
+              />
+            </div>
+            {searchedTargets.length === 0 && (
+              <p className="text-xs text-muted text-center py-4">Ничего не нашлось по запросу «{targetSearch}»</p>
+            )}
             <div className="grid grid-cols-3 gap-2 max-h-[360px] overflow-y-auto pr-1">
-              {targets.map((item) => {
+              {searchedTargets.map((item) => {
                 const active = targetId === item.id;
                 const ch = sourceItem ? upgradeChance(sourceItem.value, item.value) : 0;
                 return (
@@ -356,7 +380,7 @@ export default function Upgrades() {
                       active ? 'border-accent shadow-glow' : 'border-line hover:border-accent/50'
                     }`}
                   >
-                    <ItemArt item={item} size={48} />
+                    <ItemVisual item={item} records={nftCatalog.records} size={48} />
                     <span className="text-[10px] font-bold leading-tight line-clamp-2 min-h-[24px]">{item.name}</span>
                     <span className="text-[10px] font-extrabold text-amber-300">{fmt(item.value)}</span>
                     {sourceItem && <span className="text-[10px] font-bold text-emerald-300">{ch.toFixed(0)}%</span>}

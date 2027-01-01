@@ -13,7 +13,7 @@ import { ITEM_BY_ID } from '../lib/data';
 import { uid } from '../lib/format';
 import { haptic } from '../lib/telegram';
 import { sfx } from '../lib/sound';
-import type { OwnedItem, RoundRecord, SaveData, Settings } from '../lib/types';
+import type { ItemTemplate, OwnedItem, RoundRecord, SaveData, Settings } from '../lib/types';
 
 export type Page =
   | 'home'
@@ -24,7 +24,8 @@ export type Page =
   | 'bonuses'
   | 'referrals'
   | 'profile'
-  | 'settings';
+  | 'settings'
+  | 'admin';
 
 export interface Toast {
   id: string;
@@ -48,7 +49,7 @@ interface GameApi {
   canAfford: (amount: number) => boolean;
 
   inventory: OwnedItem[];
-  addItem: (itemId: string, source: string) => OwnedItem;
+  addItem: (itemId: string, source: string, template?: ItemTemplate) => OwnedItem;
   removeItem: (uidItem: string) => void;
   sellItem: (uidItem: string) => void;
   grantStarterItem: () => void;
@@ -136,8 +137,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const addItem = useCallback(
-    (itemId: string, source: string): OwnedItem => {
-      const owned: OwnedItem = { uid: uid(), itemId, obtainedAt: Date.now(), source };
+    (itemId: string, source: string, template?: ItemTemplate): OwnedItem => {
+      const owned: OwnedItem = {
+        uid: uid(),
+        itemId,
+        obtainedAt: Date.now(),
+        source,
+        template: template ?? ITEM_BY_ID[itemId],
+      };
       mutate((s) => ({ ...s, inventory: [owned, ...s.inventory].slice(0, 200) }));
       return owned;
     },
@@ -156,7 +163,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const s = saveRef.current;
       const found = s.inventory.find((i) => i.uid === uidItem);
       if (!found) return;
-      const tmpl = ITEM_BY_ID[found.itemId];
+      const tmpl = found.template ?? ITEM_BY_ID[found.itemId];
       if (!tmpl) return;
       mutate((prev) => ({
         ...prev,

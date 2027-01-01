@@ -13,6 +13,7 @@ import Bonuses from './pages/Bonuses';
 import Referrals from './pages/Referrals';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
+import Admin from './pages/Admin';
 
 function ThemedShell() {
   const { save, page } = useGame();
@@ -68,6 +69,7 @@ function ThemedShell() {
           {page === 'referrals' && <Referrals />}
           {page === 'profile' && <Profile />}
           {page === 'settings' && <Settings />}
+          {page === 'admin' && <Admin />}
         </motion.div>
       </AnimatePresence>
       <Toasts />

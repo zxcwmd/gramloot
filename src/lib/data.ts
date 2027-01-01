@@ -83,6 +83,19 @@ export const ITEMS: ItemTemplate[] = [
   { id: 'aurora-plane', name: 'Самолёт Авроры', rarity: 'mythic', value: 16000, icon: 'plane', hue: 310, emoji: '🌌' },
   { id: 'eternal-crown', name: 'Корона вечности', rarity: 'mythic', value: 22000, icon: 'crown', hue: 320, emoji: '👑' },
   { id: 'cosmo-rocket', name: 'Космическая ракета', rarity: 'mythic', value: 30000, icon: 'rocket', hue: 200, emoji: '🚀' },
+  // --- Виртуальные копии коллекционных подарков Telegram (каталог NFT) ---
+  { id: 'nft-loot-bag', name: 'Loot Bag', rarity: 'rare', value: 950, icon: 'package', hue: 45, emoji: '🎁', nft: { collection: 'LootBag', slug: 'LootBag', sourceUrl: 'https://t.me/nft/LootBag' } },
+  { id: 'nft-plush-pepe', name: 'Plush Pepe', rarity: 'rare', value: 1400, icon: 'gift', hue: 140, emoji: '🐸', nft: { collection: 'PlushPepe', slug: 'PlushPepe', sourceUrl: 'https://t.me/nft/PlushPepe' } },
+  { id: 'nft-precious-peach', name: 'Precious Peach', rarity: 'rare', value: 1150, icon: 'sparkles', hue: 20, emoji: '🍑', nft: { collection: 'PreciousPeach', slug: 'PreciousPeach', sourceUrl: 'https://t.me/nft/PreciousPeach' } },
+  { id: 'nft-vintage-cigar', name: 'Vintage Cigar', rarity: 'rare', value: 1250, icon: 'star', hue: 30, emoji: '🕯️', nft: { collection: 'VintageCigar', slug: 'VintageCigar', sourceUrl: 'https://t.me/nft/VintageCigar' } },
+  { id: 'nft-durovs-cap', name: "Durov's Cap", rarity: 'epic', value: 2200, icon: 'cap', hue: 210, emoji: '🧢', nft: { collection: 'DurovCap', slug: 'DurovCap', sourceUrl: 'https://t.me/nft/DurovCap' } },
+  { id: 'nft-heart-locket', name: 'Heart Locket', rarity: 'epic', value: 2400, icon: 'heart', hue: 340, emoji: '💗', nft: { collection: 'HeartLocket', slug: 'HeartLocket', sourceUrl: 'https://t.me/nft/HeartLocket' } },
+  { id: 'nft-neko-helmet', name: 'Neko Helmet', rarity: 'epic', value: 2600, icon: 'shield', hue: 190, emoji: '⛑️', nft: { collection: 'NekoHelmet', slug: 'NekoHelmet', sourceUrl: 'https://t.me/nft/NekoHelmet' } },
+  { id: 'nft-swiss-watch', name: 'Swiss Watch', rarity: 'epic', value: 2900, icon: 'watch', hue: 35, emoji: '⌚', nft: { collection: 'SwissWatch', slug: 'SwissWatch', sourceUrl: 'https://t.me/nft/SwissWatch' } },
+  { id: 'nft-ion-gem', name: 'Ion Gem', rarity: 'legendary', value: 6200, icon: 'diamond', hue: 185, emoji: '💎', nft: { collection: 'IonGem', slug: 'IonGem', sourceUrl: 'https://t.me/nft/IonGem' } },
+  { id: 'nft-moon-pendant', name: 'Moon Pendant', rarity: 'legendary', value: 6800, icon: 'moon', hue: 230, emoji: '🌙', nft: { collection: 'MoonPendant', slug: 'MoonPendant', sourceUrl: 'https://t.me/nft/MoonPendant' } },
+  { id: 'nft-eternal-rose', name: 'Eternal Rose', rarity: 'legendary', value: 7900, icon: 'flower', hue: 350, emoji: '🌹', nft: { collection: 'EternalRose', slug: 'EternalRose', sourceUrl: 'https://t.me/nft/EternalRose' } },
+  { id: 'nft-astral-shard', name: 'Astral Shard', rarity: 'mythic', value: 18500, icon: 'gem', hue: 280, emoji: '🔮', nft: { collection: 'AstralShard', slug: 'AstralShard', sourceUrl: 'https://t.me/nft/AstralShard' } },
 ];
 
 export const ITEM_BY_ID: Record<string, ItemTemplate> = Object.fromEntries(
@@ -100,6 +113,8 @@ export interface CaseDef {
   rarityWeights: Record<Rarity, number>;
   /** пул предметов (id) */
   pool: string[];
+  /** коллекции Telegram NFT, чьи модели подмешиваются в кейс из синхронизированного каталога */
+  nftCollections: string[];
   highlightId: string;
 }
 
@@ -112,7 +127,8 @@ export const CASES: CaseDef[] = [
     icon: 'package',
     hue: 205,
     rarityWeights: { common: 70, rare: 24, epic: 5, legendary: 1, mythic: 0 },
-    pool: ['mini-plane', 'paper-gift', 'copper-coin', 'small-star', 'wood-key', 'blue-package', 'neon-plane', 'sky-gift', 'silver-bell', 'moon-shard', 'crystal-plane', 'violet-gem'],
+    pool: ['mini-plane', 'paper-gift', 'copper-coin', 'small-star', 'wood-key', 'blue-package', 'neon-plane', 'sky-gift', 'silver-bell', 'moon-shard', 'crystal-plane', 'violet-gem', 'nft-loot-bag'],
+    nftCollections: ['LootBag'],
     highlightId: 'violet-gem',
   },
   {
@@ -123,7 +139,8 @@ export const CASES: CaseDef[] = [
     icon: 'gift',
     hue: 198,
     rarityWeights: { common: 45, rare: 38, epic: 14, legendary: 3, mythic: 0 },
-    pool: ['neon-plane', 'sky-gift', 'mini-plane', 'silver-bell', 'moon-shard', 'spark-sword', 'lucky-clover', 'crystal-plane', 'rocket-mini', 'star-shield', 'gold-crown'],
+    pool: ['neon-plane', 'sky-gift', 'mini-plane', 'silver-bell', 'moon-shard', 'spark-sword', 'lucky-clover', 'crystal-plane', 'rocket-mini', 'star-shield', 'gold-crown', 'nft-plush-pepe', 'nft-precious-peach', 'nft-loot-bag', 'nft-vintage-cigar'],
+    nftCollections: ['PlushPepe', 'PreciousPeach', 'LootBag', 'VintageCigar'],
     highlightId: 'rocket-mini',
   },
   {
@@ -134,7 +151,8 @@ export const CASES: CaseDef[] = [
     icon: 'gem',
     hue: 268,
     rarityWeights: { common: 25, rare: 40, epic: 27, legendary: 7, mythic: 1 },
-    pool: ['moon-shard', 'spark-sword', 'lucky-clover', 'violet-gem', 'rocket-mini', 'star-shield', 'purple-box', 'crystal-plane', 'gold-plane', 'diamond-heart', 'aurora-plane'],
+    pool: ['moon-shard', 'spark-sword', 'lucky-clover', 'violet-gem', 'rocket-mini', 'star-shield', 'purple-box', 'crystal-plane', 'gold-plane', 'diamond-heart', 'aurora-plane', 'nft-heart-locket', 'nft-neko-helmet', 'nft-moon-pendant', 'nft-astral-shard'],
+    nftCollections: ['HeartLocket', 'NekoHelmet', 'MoonPendant', 'AstralShard'],
     highlightId: 'purple-box',
   },
   {
@@ -145,7 +163,8 @@ export const CASES: CaseDef[] = [
     icon: 'rocket',
     hue: 210,
     rarityWeights: { common: 15, rare: 35, epic: 35, legendary: 13, mythic: 2 },
-    pool: ['rocket-mini', 'crystal-plane', 'star-shield', 'purple-box', 'violet-gem', 'neon-plane', 'gold-crown', 'gold-plane', 'champion-cup', 'cosmo-rocket'],
+    pool: ['rocket-mini', 'crystal-plane', 'star-shield', 'purple-box', 'violet-gem', 'neon-plane', 'gold-crown', 'gold-plane', 'champion-cup', 'cosmo-rocket', 'nft-durovs-cap', 'nft-ion-gem', 'nft-swiss-watch', 'nft-neko-helmet'],
+    nftCollections: ['DurovCap', 'IonGem', 'SwissWatch', 'NekoHelmet'],
     highlightId: 'gold-plane',
   },
   {
@@ -156,7 +175,8 @@ export const CASES: CaseDef[] = [
     icon: 'crown',
     hue: 44,
     rarityWeights: { common: 8, rare: 30, epic: 38, legendary: 21, mythic: 3 },
-    pool: ['star-shield', 'purple-box', 'violet-gem', 'rocket-mini', 'gold-crown', 'gold-plane', 'diamond-heart', 'champion-cup', 'eternal-crown'],
+    pool: ['star-shield', 'purple-box', 'violet-gem', 'rocket-mini', 'gold-crown', 'gold-plane', 'diamond-heart', 'champion-cup', 'eternal-crown', 'nft-eternal-rose', 'nft-durovs-cap', 'nft-heart-locket'],
+    nftCollections: ['EternalRose', 'DurovCap', 'HeartLocket'],
     highlightId: 'gold-crown',
   },
   {
@@ -167,7 +187,8 @@ export const CASES: CaseDef[] = [
     icon: 'star',
     hue: 320,
     rarityWeights: { common: 0, rare: 22, epic: 43, legendary: 29, mythic: 6 },
-    pool: ['violet-gem', 'rocket-mini', 'purple-box', 'gold-crown', 'gold-plane', 'diamond-heart', 'champion-cup', 'aurora-plane', 'eternal-crown', 'cosmo-rocket'],
+    pool: ['violet-gem', 'rocket-mini', 'purple-box', 'gold-crown', 'gold-plane', 'diamond-heart', 'champion-cup', 'aurora-plane', 'eternal-crown', 'cosmo-rocket', 'nft-astral-shard', 'nft-moon-pendant', 'nft-eternal-rose', 'nft-ion-gem'],
+    nftCollections: ['AstralShard', 'MoonPendant', 'EternalRose', 'IonGem', 'NekoHelmet'],
     highlightId: 'aurora-plane',
   },
 ];

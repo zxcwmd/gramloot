@@ -1,8 +1,10 @@
 import {
   Send, Gift, Crown, Gem, Rocket, Star, Coins, Moon, Diamond, Heart,
-  Shield, Zap, Trophy, KeyRound, Sparkles, Package, Bell, Clover,
+  Shield, Zap, Trophy, KeyRound, Sparkles, Package, Bell, Clover, GraduationCap, Flower2, Watch,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { ItemIconKind, ItemTemplate } from '../lib/types';
+import { resolveNftRecord, nftAssetUrl, type NftGiftRecord } from '../lib/nft';
 import { RARITY_META } from '../lib/data';
 
 const ICONS: Record<ItemIconKind, typeof Send> = {
@@ -24,6 +26,9 @@ const ICONS: Record<ItemIconKind, typeof Send> = {
   package: Package,
   bell: Bell,
   clover: Clover,
+  cap: GraduationCap,
+  flower: Flower2,
+  watch: Watch,
 };
 
 export function ItemIcon({ kind, size = 28, color = '#fff' }: { kind: ItemIconKind; size?: number; color?: string }) {
@@ -79,3 +84,64 @@ export function RarityBadge({ rarity, small = false }: { rarity: ItemTemplate['r
     </span>
   );
 }
+
+/**
+ * Визуал предмета: если каталог синхронизирован с Telegram и модель скачана
+ * Gift Asset Loader'ом — показываем ОРИГИНАЛ (без фона, на градиентной
+ * карточке GramLOOT); иначе — фирменную объёмную иконку GramLOOT.
+ * Чужие/случайные картинки не используются никогда.
+ */
+export function ItemVisual({
+  item,
+  size = 84,
+  records,
+}: {
+  item: ItemTemplate;
+  size?: number;
+  records?: NftGiftRecord[];
+}) {
+  const [broken, setBroken] = useState(false);
+  const rec = resolveNftRecord(item, records ?? []);
+  const media = !broken ? nftAssetUrl(rec?.imageUrl) : null;
+  const anim = !broken ? nftAssetUrl(rec?.animationUrl) : null;
+
+  if (anim || media) {
+    const h = item.hue;
+    return (
+      <div
+        className="relative shrink-0 flex items-center justify-center overflow-hidden"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.28,
+          background: `radial-gradient(circle at 30% 22%, hsl(${h} 90% 68% / .85), hsl(${h} 80% 42%) 55%, hsl(${(h + 30) % 360} 75% 26%))`,
+          boxShadow: 'inset 0 2px 6px rgba(255,255,255,.35), inset 0 -8px 14px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.4)',
+          border: '1px solid rgba(255,255,255,.18)',
+        }}
+        title={rec ? `${rec.name}${rec.modelName ? ` · ${rec.modelName}` : ''} — оригинал Telegram` : item.name}
+      >
+        {anim ? (
+          <video
+            src={anim}
+            autoPlay
+            muted
+            loop
+            playsInline
+            onError={() => setBroken(true)}
+            className="w-[86%] h-[86%] object-contain pointer-events-none"
+          />
+        ) : (
+          <img
+            src={media ?? undefined}
+            alt={item.name}
+            onError={() => setBroken(true)}
+            className="w-[86%] h-[86%] object-contain pointer-events-none"
+            draggable={false}
+          />
+        )}
+      </div>
+    );
+  }
+  return <ItemArt item={item} size={size} />;
+}
+

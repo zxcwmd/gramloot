@@ -1,5 +1,12 @@
 node_modules/
+server/node_modules/
+server/dist/
 dist/
+server/.env
+server/.telegram-session
+.env
+assets/*.sqlite*
+assets/gifts/*
+!assets/gifts/.gitkeep
 *.tsbuildinfo
 .DS_Store
-*.local

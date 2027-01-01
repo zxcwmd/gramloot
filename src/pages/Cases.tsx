@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Gift, Package, Lock, ChevronRight, Sparkles, Coins, ShoppingBag, History } from 'lucide-react';
+import { Gift, Package, Lock, ChevronRight, Sparkles, Coins, ShoppingBag, History, Images, ExternalLink } from 'lucide-react';
 import { useGame } from '../store/GameContext';
 import { CASES, ITEM_BY_ID, RARITY_META, type CaseDef } from '../lib/data';
 import type { ItemTemplate, Rarity } from '../lib/types';
 import { fmt } from '../lib/format';
-import { ItemArt, ItemIcon, RarityBadge } from '../components/ItemArt';
+import { ItemArt, ItemIcon, ItemVisual, RarityBadge } from '../components/ItemArt';
+import { useNftCatalog, useCaseCollections, dynamicNftItems, resolveOwnedItem } from '../lib/nft';
 import { PageHeader, Modal, CoinAmount, EmptyState, HistoryList } from '../components/UI';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -23,12 +24,11 @@ function weightedRarity(weights: Record<Rarity, number>): Rarity {
   return 'common';
 }
 
-function rollItem(c: CaseDef): ItemTemplate {
+function rollItem(c: CaseDef, poolItems?: ItemTemplate[]): ItemTemplate {
   const rarity = weightedRarity(c.rarityWeights);
-  const inRarity = c.pool
-    .map((id) => ITEM_BY_ID[id])
-    .filter((i) => i && i.rarity === rarity);
-  const pool = inRarity.length > 0 ? inRarity : c.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean);
+  const all = poolItems && poolItems.length > 0 ? poolItems : c.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean);
+  const inRarity = all.filter((i) => i && i.rarity === rarity);
+  const pool = inRarity.length > 0 ? inRarity : all;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -47,6 +47,8 @@ export default function Cases() {
   const [showResult, setShowResult] = useState(false);
   const [wonUid, setWonUid] = useState<string | null>(null);
   const [spinSession, setSpinSession] = useState(0);
+  const nftCatalog = useNftCatalog();
+  const caseCollectionsCfg = useCaseCollections();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const animRef = useRef<number | null>(null);
@@ -79,6 +81,27 @@ export default function Cases() {
     return map;
   }, []);
 
+  const collectionsFor = useCallback(
+    (c: CaseDef): string[] => {
+      const configured = caseCollectionsCfg[c.id];
+      return configured && configured.length > 0 ? configured : c.nftCollections;
+    },
+    [caseCollectionsCfg],
+  );
+
+  const effectivePool = useCallback(
+    (c: CaseDef): ItemTemplate[] => {
+      const base = c.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean) as ItemTemplate[];
+      if (nftCatalog.records.length === 0) return base;
+      const cols = new Set(collectionsFor(c).map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, '')));
+      const extra = dynamicNftItems(nftCatalog.records).filter((i) =>
+        cols.has((i.nft?.collection || '').toLowerCase().replace(/[^a-z0-9]/g, '')),
+      );
+      return [...base, ...extra];
+    },
+    [nftCatalog.records, collectionsFor],
+  );
+
   const openCase = useCallback(
     (c: CaseDef) => {
       if (spinning) return;
@@ -93,10 +116,11 @@ export default function Cases() {
       setShowResult(false);
       setWonUid(null);
 
-      const winner = rollItem(c);
+      const poolItems = effectivePool(c);
+      const winner = rollItem(c, poolItems);
       const COUNT = 42;
       const WIN_INDEX = 36;
-      const newStrip: ItemTemplate[] = Array.from({ length: COUNT }, () => rollItem(c));
+      const newStrip: ItemTemplate[] = Array.from({ length: COUNT }, () => rollItem(c, poolItems));
       newStrip[WIN_INDEX] = winner;
       setStrip(newStrip);
       setSpinSession((v) => v + 1);
@@ -118,7 +142,7 @@ export default function Cases() {
       const finish = () => {
         setSpinning(false);
         setWonItem(winner);
-        const owned = addItem(winner.id, `Кейс «${c.name}»`);
+        const owned = addItem(winner.id, `Кейс «${c.name}»`, winner);
         setWonUid(owned.uid);
         recordRound({
           game: 'cases',
@@ -141,7 +165,7 @@ export default function Cases() {
       }, 120);
       animRef.current = watcher;
     },
-    [spinning, spend, addItem, recordRound, pushToast, save.settings],
+    [spinning, spend, addItem, recordRound, pushToast, save.settings, effectivePool],
   );
 
   useEffect(() => {
@@ -161,6 +185,20 @@ export default function Cases() {
   return (
     <div>
       <PageHeader title="Кейсы" subtitle="Открывай рулетку и получай ценные предметы" icon={<Gift size={22} />} />
+
+      <div className={`flex items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 mb-4 text-xs font-semibold leading-relaxed ${
+        nftCatalog.source === 'backend'
+          ? 'bg-sky-500/10 border-sky-400/30 text-sky-200'
+          : 'bg-amber-500/10 border-amber-400/30 text-amber-200'
+      }`}>
+        <Images size={15} className="shrink-0 mt-0.5" />
+        <span>
+          {nftCatalog.source === 'backend' && <>Каталог Telegram NFT синхронизирован с сервером: <b>{nftCatalog.records.length} моделей(и)</b>. В рулетке — оригинальные изображения без фона на карточках GramLOOT.</>}
+          {nftCatalog.source === 'backend-empty' && <>Сервер каталога подключён, но пуст. Показана ранее сохранённая витрина GramLOOT; оригиналы моделей появятся после синхронизации в админке.</>}
+          {nftCatalog.source === 'unavailable' && <>Telegram NFT API сейчас недоступен — используется ранее сохранённый каталог GramLOOT (виртуальные копии без изображений оригиналов). {nftCatalog.error}</>}
+          {nftCatalog.loading && 'Загружаю каталог Telegram NFT…'}
+        </span>
+      </div>
 
       {/* вкладки */}
       <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
@@ -209,11 +247,11 @@ export default function Cases() {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {save.inventory.map((owned) => {
-              const item = ITEM_BY_ID[owned.itemId];
+              const item = resolveOwnedItem(owned, nftCatalog.records);
               if (!item) return null;
               return (
                 <motion.div key={owned.uid} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-panel2 border border-line rounded-2xl p-3 flex flex-col items-center text-center gap-2">
-                  <ItemArt item={item} size={68} />
+                  <ItemVisual item={item} records={nftCatalog.records} size={68} />
                   <div className="font-bold text-sm leading-tight line-clamp-2 min-h-[36px]">{item.name}</div>
                   <div className="text-[11px] text-soft line-clamp-1">{owned.source}</div>
                   <RarityBadge rarity={item.rarity} small />
@@ -284,7 +322,7 @@ export default function Cases() {
                   transition={spinning ? { duration: 5.2, ease: [0.12, 0.8, 0.08, 1] } : { duration: 0 }}
                   style={{ width: 'max-content' }}
                 >
-                  {(strip.length > 0 ? strip : selected.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean)).map((item, idx) => {
+                  {(strip.length > 0 ? strip : effectivePool(selected)).map((item, idx) => {
                     const isWon = wonItem != null && !spinning && item.id === wonItem.id && idx === 36;
                     return (
                       <div
@@ -294,7 +332,7 @@ export default function Cases() {
                         }`}
                         style={{ width: CARD_W }}
                       >
-                        <ItemArt item={item} size={72} />
+                        <ItemVisual item={item} records={nftCatalog.records} size={72} />
                         <div className="text-[11px] font-bold leading-tight text-center line-clamp-2 min-h-[26px]">{item.name}</div>
                         <span className="text-[10px] font-extrabold" style={{ color: RARITY_META[item.rarity].color }}>
                           {fmt(item.value)}
@@ -392,18 +430,21 @@ export default function Cases() {
             </h3>
             <p className="text-xs text-muted mb-3">Предметы и их редкость. Рулетка останавливается на одном из них.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-              {selected.pool
-                .map((id) => ITEM_BY_ID[id])
-                .filter(Boolean)
+              {effectivePool(selected)
                 .sort((a, b) => b.value - a.value)
                 .map((item) => (
                   <div key={item.id} className="flex items-center gap-2.5 bg-panel2 border border-line rounded-2xl p-2.5">
-                    <ItemArt item={item} size={44} />
+                    <ItemVisual item={item} records={nftCatalog.records} size={44} />
                     <div className="min-w-0">
                       <div className="text-xs font-bold leading-tight truncate">{item.name}</div>
                       <div className="text-[10px] font-extrabold" style={{ color: RARITY_META[item.rarity].color }}>
                         {RARITY_META[item.rarity].label} · {fmt(item.value)}
                       </div>
+                      {item.nft && (
+                        <a href={item.nft.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold text-accent2 hover:text-white" onClick={(e) => e.stopPropagation()}>
+                          {item.nft.collection} <ExternalLink size={10} />
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -423,7 +464,7 @@ export default function Cases() {
               transition={{ type: 'spring', stiffness: 220, damping: 16 }}
               className="my-4"
             >
-              <ItemArt item={wonItem} size={128} />
+              <ItemVisual item={wonItem} records={nftCatalog.records} size={128} />
             </motion.div>
             <h3 className="text-2xl font-black">{wonItem.name}</h3>
             <div className="mt-2"><RarityBadge rarity={wonItem.rarity} /></div>
@@ -432,6 +473,7 @@ export default function Cases() {
               {wonItem.value >= selected.price
                 ? ' Кейс окупился с запасом!'
                 : ' Предмет уже в инвентаре.'}
+              {wonItem.nft && ' Это виртуальная копия коллекционного подарка Telegram.'}
             </p>
             <div className="grid grid-cols-2 gap-2.5 w-full mt-5">
               <button

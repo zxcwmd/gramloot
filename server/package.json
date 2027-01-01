@@ -1,0 +1,30 @@
+{
+  "name": "gramloot-nft-server (TeleProto, слой Telegram 239)",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GramLOOT NFT backend: MTProto-клиент Telegram (GramJS), каталог коллекционных подарков, Gift Asset Loader, SQLite/PostgreSQL.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "telegram:login": "tsx src/scripts/login.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "sharp": "^0.33.5",
+    "teleproto": "^1.239.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

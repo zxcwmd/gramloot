@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Home, Dices, Gift, ChevronsUp, Rocket, Star, Users, User, Settings as SettingsIcon,
-  Bell, Plus, Send, Crown, ChevronDown,
+  Bell, Plus, Send, Crown, ChevronDown, Lock,
 } from 'lucide-react';
 import { useGame, type Page } from '../store/GameContext';
 import { fmt } from '../lib/format';
@@ -18,6 +18,7 @@ export const NAV: { page: Page; label: string; icon: typeof Home }[] = [
   { page: 'referrals', label: 'Рефералы', icon: Users },
   { page: 'profile', label: 'Профиль', icon: User },
   { page: 'settings', label: 'Настройки', icon: SettingsIcon },
+  { page: 'admin', label: 'Админка NFT', icon: Lock },
 ];
 
 export function Logo({ compact = false }: { compact?: boolean }) {

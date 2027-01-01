@@ -7,6 +7,14 @@ export interface ItemTemplate {
   value: number; // стоимость в виртуальных монетах
   /** ключ иконки из ItemArt */
   icon: ItemIconKind;
+  /** Виртуальная копия коллекционного подарка Telegram (метаданные каталога NFT). */
+  nft?: {
+    collection: string;
+    slug: string;
+    sourceUrl: string;
+    modelName?: string | null;
+    edition?: number | null;
+  };
   hue: number; // оттенок для градиента 0..360
   emoji: string;
 }
@@ -29,13 +37,18 @@ export type ItemIconKind =
   | 'sparkles'
   | 'package'
   | 'bell'
-  | 'clover';
+  | 'clover'
+  | 'cap'
+  | 'flower'
+  | 'watch';
 
 export interface OwnedItem {
   uid: string;
   itemId: string;
   obtainedAt: number;
   source: string; // откуда получен: название кейса / апгрейд / бонус
+  /** снапшот шаблона предмета в момент получения (динамические NFT-модели из каталога) */
+  template?: ItemTemplate;
 }
 
 export type GameKind = 'slots' | 'cases' | 'upgrade' | 'rocket';

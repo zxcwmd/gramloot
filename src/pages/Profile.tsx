@@ -3,11 +3,12 @@ import { motion } from 'framer-motion';
 import { User, Crown, Coins, Package, TrendingUp, Dices, Gift, ChevronsUp, Rocket, Star, Lock, Check } from 'lucide-react';
 import { useGame, type Page } from '../store/GameContext';
 import { fmt, timeAgo } from '../lib/format';
-import { ITEM_BY_ID, RARITY_META } from '../lib/data';
+import { RARITY_META } from '../lib/data';
 import { ACHIEVEMENTS } from '../lib/achievements';
 import { getTelegramProfile } from '../lib/telegram';
 import { Avatar } from '../components/Layout';
-import { ItemArt, RarityBadge } from '../components/ItemArt';
+import { ItemVisual, RarityBadge } from '../components/ItemArt';
+import { useNftCatalog, resolveOwnedItem } from '../lib/nft';
 import { PageHeader, StatRow, HistoryList, EmptyState } from '../components/UI';
 import type { GameKind, Rarity } from '../lib/types';
 
@@ -23,12 +24,13 @@ export default function Profile() {
   const profile = getTelegramProfile();
   const [tab, setTab] = useState<'inventory' | 'achievements' | 'history'>('inventory');
   const [invFilter, setInvFilter] = useState<string>('all');
+  const nftCatalog = useNftCatalog();
 
   const totalPlays = save.stats.slots.plays + save.stats.cases.plays + save.stats.upgrade.plays + save.stats.rocket.plays;
   const totalWins = save.stats.slots.wins + save.stats.cases.wins + save.stats.upgrade.wins + save.stats.rocket.wins;
   const winRate = totalPlays > 0 ? Math.round((totalWins / totalPlays) * 100) : 0;
   const biggest = Math.max(save.stats.slots.biggestWin, save.stats.cases.biggestWin, save.stats.upgrade.biggestWin, save.stats.rocket.biggestWin);
-  const inventoryValue = save.inventory.reduce((a, i) => a + (ITEM_BY_ID[i.itemId]?.value ?? 0), 0);
+  const inventoryValue = save.inventory.reduce((a, i) => a + (resolveOwnedItem(i, nftCatalog.records)?.value ?? 0), 0);
 
   const rarities = useMemo(() => {
     const counts = new Map<string, number>();
@@ -38,7 +40,7 @@ export default function Profile() {
 
   const filteredInventory = invFilter === 'all'
     ? save.inventory
-    : save.inventory.filter((i) => ITEM_BY_ID[i.itemId]?.rarity === invFilter);
+    : save.inventory.filter((i) => resolveOwnedItem(i, nftCatalog.records)?.rarity === invFilter);
 
   const unlockedCount = ACHIEVEMENTS.filter((a) => a.progress(save) >= 1).length;
 
@@ -229,7 +231,7 @@ export default function Profile() {
                     Все ({save.inventory.length})
                   </button>
                   {(Object.entries(RARITY_META) as [Rarity, (typeof RARITY_META)[Rarity]][]).map(([rarity, meta]) => {
-                    const count = save.inventory.filter((i) => ITEM_BY_ID[i.itemId]?.rarity === rarity).length;
+                    const count = save.inventory.filter((i) => resolveOwnedItem(i, nftCatalog.records)?.rarity === rarity).length;
                     if (count === 0) return null;
                     return (
                       <button
@@ -253,11 +255,11 @@ export default function Profile() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {filteredInventory.map((owned) => {
-                    const item = ITEM_BY_ID[owned.itemId];
+                    const item = resolveOwnedItem(owned, nftCatalog.records);
                     if (!item) return null;
                     return (
                       <motion.div key={owned.uid} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-panel2 border border-line rounded-2xl p-3 flex flex-col items-center text-center gap-2">
-                        <ItemArt item={item} size={64} />
+                        <ItemVisual item={item} records={nftCatalog.records} size={64} />
                         <div className="font-bold text-sm leading-tight line-clamp-2 min-h-[36px]">{item.name}</div>
                         <div className="text-[11px] text-soft">{owned.source} · {timeAgo(owned.obtainedAt)}</div>
                         <RarityBadge rarity={item.rarity} small />
