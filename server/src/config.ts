@@ -54,6 +54,12 @@ export const config = {
   fragmentTimeoutMs: Math.min(30_000, Math.max(1_000, Number(process.env.FRAGMENT_TIMEOUT_MS || 8_000))),
   fragmentMaxPageBytes: Math.min(10_000_000, Math.max(100_000, Number(process.env.FRAGMENT_MAX_PAGE_BYTES || 2_000_000))),
   fragmentMaxFileBytes: Math.min(50_000_000, Math.max(100_000, Number(process.env.FRAGMENT_MAX_FILE_BYTES || 12_000_000))),
+  /** Авто-синхронизация с Fragment: off | startup. Работает без Telegram API. */
+  fragmentAutoSync: (process.env.FRAGMENT_AUTO_SYNC || 'off').toLowerCase(),
+  /** При авто-синхронизации добавлять прозрачные модели сразу (фон — только вручную). */
+  fragmentAutoSyncConfirm: process.env.FRAGMENT_AUTO_SYNC_CONFIRM === 'true',
+  /** Периодический повтор авто-синхронизации, часов (0 = выключено). */
+  fragmentAutoSyncIntervalHours: Math.min(720, Math.max(0, Number(process.env.FRAGMENT_AUTO_SYNC_INTERVAL_HOURS || 0))),
 };
 
 export const telegramConfigured = Boolean(config.telegramApiId && config.telegramApiHash);

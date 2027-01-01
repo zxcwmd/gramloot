@@ -8,11 +8,17 @@ import { createGiftStore } from './db/repository.js';
 import { TelegramGiftClient, TelegramError } from './telegram/client.js';
 import { GiftAssetLoader } from './services/assetLoader.js';
 import multer from 'multer';
-import { FragmentImporter, FragmentImportError } from './services/fragmentImporter.js';
+import { FragmentImporter, FragmentImportError, normalizeCollectionKey } from './services/fragmentImporter.js';
 import { verifyInitData } from './services/initData.js';
 import type { NftGiftRecord } from './types.js';
 
 const CASE_IDS = ['starter', 'telegram', 'neon', 'rocket-case', 'royal', 'legendary'];
+
+/** Коллекции GramLOOT, для которых авто-синхронизация ищет модели на Fragment. */
+const DEFAULT_FRAGMENT_COLLECTIONS = [
+  'PlushPepe', 'PreciousPeach', 'VintageCigar', 'DurovsCap', 'HeartLocket', 'NekoHelmet',
+  'SwissWatch', 'IonGem', 'MoonPendant', 'EternalRose', 'AstralShard', 'LootBag',
+];
 
 const app = express();
 app.use(cors({ origin: config.frontendOrigin === '*' ? '*' : config.frontendOrigin.split(',').map((s) => s.trim()) }));
@@ -429,12 +435,60 @@ app.post('/api/admin/fragment/imports/:id/reject', rateLimit(60_000, 60), requir
   }
 });
 
+
+/** Авто-синхронизация с Fragment: сама находит модели нужных коллекций и добавляет в игру. */
+async function runFragmentAutoSync(opts: { autoConfirm: boolean; actor: string; collections?: string[]; limitPerCollection?: number }) {
+  const caseMap = await store.getCaseCollections().catch(() => ({} as Record<string, string[]>));
+  const fromCases = Object.values(caseMap || {}).flat().filter(Boolean);
+  const requested = (opts.collections || []).map(String).filter(Boolean);
+  const seen = new Set<string>();
+  const collections = [...DEFAULT_FRAGMENT_COLLECTIONS, ...fromCases, ...requested].filter((c) => {
+    const k = normalizeCollectionKey(c);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const summary = await fragmentImporter.autoSync(collections, {
+    autoConfirm: opts.autoConfirm,
+    actor: opts.actor,
+    limitPerCollection: opts.limitPerCollection ?? 2,
+  });
+  console.log(`[fragment-auto] добавлено: ${summary.added}, предпросмотров: ${summary.previews}, пропущено: ${summary.skipped}, не найдено: ${summary.notFound}, ошибок: ${summary.errors}`);
+  return summary;
+}
+
+app.post('/api/admin/fragment/auto-sync', rateLimit(60_000, 10), requireAdmin, async (req, res) => {
+  try {
+    const summary = await runFragmentAutoSync({
+      autoConfirm: Boolean(req.body?.autoConfirm),
+      actor: 'admin',
+      collections: Array.isArray(req.body?.collections) ? req.body.collections : undefined,
+      limitPerCollection: req.body?.limitPerCollection != null ? Number(req.body.limitPerCollection) : 2,
+    });
+    res.json({ ok: true, summary });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 /* ---------------- запуск ---------------- */
 app.listen(config.port, config.host, () => {
   console.log(`[gramloot-nft] API http://${config.host}:${config.port} (driver=${store.driver}, assets=${path.join(config.assetsDir, 'gifts')})`);
   console.log(`[gramloot-nft] Telegram API: ${telegramConfigured ? 'настроен' : 'НЕ настроен (синхронизация недоступна, работает сохранённый каталог)'}`);
   if (config.autoSyncOnStart && telegramConfigured) {
     void runSyncInBackground();
+  }
+  if (config.fragmentAutoSync === 'startup') {
+    void runFragmentAutoSync({ autoConfirm: config.fragmentAutoSyncConfirm, actor: 'auto-sync' })
+      .catch((err) => console.warn('[fragment-auto] ошибка авто-синхронизации:', err instanceof Error ? err.message : err));
+  }
+  if (config.fragmentAutoSyncIntervalHours > 0) {
+    const ms = config.fragmentAutoSyncIntervalHours * 3_600_000;
+    setInterval(() => {
+      void runFragmentAutoSync({ autoConfirm: config.fragmentAutoSyncConfirm, actor: 'auto-sync' })
+        .catch((err) => console.warn('[fragment-auto] ошибка авто-синхронизации:', err instanceof Error ? err.message : err));
+    }, ms).unref?.();
+    console.log(`[fragment-auto] периодическая авто-синхронизация каждые ${config.fragmentAutoSyncIntervalHours} ч`);
   }
   void serverRoot;
 });

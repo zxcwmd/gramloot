@@ -534,6 +534,62 @@ export async function safeFetchLimited(
   throw new FragmentImportError('BAD_REDIRECT', 'Слишком много перенаправлений', 502);
 }
 
+
+/** Ключ сравнения коллекций: PlushPepe/plush-pepe -> plushpepe; DurovsCap==DurovCap. */
+export function normalizeCollectionKey(name: string): string {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace('durovscap', 'durovcap');
+}
+
+function kebabCollection(collectionPart: string): string {
+  return collectionPart
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase();
+}
+
+/** Достаёт slug подарков вида <collection>-<edition> из HTML страницы коллекции Fragment. */
+export function parseCollectionGiftLinks(html: string, collectionPart: string): string[] {
+  const wanted = normalizeCollectionKey(collectionPart);
+  const found: string[] = [];
+  const seen = new Set<string>();
+  const push = (collectionToken: string, editionStr: string) => {
+    if (normalizeCollectionKey(collectionToken) !== wanted) return;
+    const edition = Number(editionStr);
+    if (!Number.isInteger(edition) || edition < 1) return;
+    const slug = `${collectionToken.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}-${edition}`;
+    if (!seen.has(slug)) { seen.add(slug); found.push(slug); }
+  };
+  for (const m of html.matchAll(/\/gift\/([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)-(\d{1,12})/g)) push(m[1], m[2]);
+  for (const m of html.matchAll(/t\.me\/nft\/([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)-(\d{1,12})/g)) push(m[1], m[2]);
+  return found;
+}
+
+export interface AutoSyncItemResult {
+  collection: string;
+  status: 'added' | 'preview' | 'skipped-existing' | 'not-found' | 'error' | 'duplicate';
+  slug: string | null;
+  draftId: string | null;
+  message: string | null;
+}
+
+export interface AutoSyncSummary {
+  startedAt: number;
+  finishedAt: number;
+  autoConfirm: boolean;
+  collections: number;
+  added: number;
+  previews: number;
+  skipped: number;
+  notFound: number;
+  errors: number;
+  results: AutoSyncItemResult[];
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export interface FragmentImporterOptions {
   store: GiftStore;
   assetsDir: string;
@@ -551,6 +607,7 @@ export class FragmentImporter {
   private readonly maxPageBytes: number;
   private readonly maxFileBytes: number;
   private readonly fetchImpl?: typeof fetch;
+  private autoSyncRunning = false;
 
   constructor(private opts: FragmentImporterOptions) {
     this.draftsFile = path.join(opts.assetsDir, 'fragment-imports.json');
@@ -902,6 +959,145 @@ export class FragmentImporter {
       details: `${draft.sourceType} · ${saved.format} · прозрачность: ${draft.analysis.transparency} · редкость: ${saved.rarity}`,
     });
     return saved;
+  }
+
+
+  /** Ищет публичные slug подарков коллекции на страницах Fragment (только fragment.com). */
+  async discoverCollectionSlugs(collectionPart: string, limit = 2): Promise<string[]> {
+    const collectionPages = [
+      `https://fragment.com/gifts/${kebabCollection(collectionPart)}`,
+      `https://fragment.com/gifts/${collectionPart.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      `https://fragment.com/gifts/${collectionPart}`,
+    ].filter((v, i, a) => a.indexOf(v) === i);
+    for (const pageUrl of collectionPages) {
+      try {
+        const page = await safeFetchLimited(pageUrl, {
+          allowedHosts: PAGE_HOSTS,
+          maxBytes: this.maxPageBytes,
+          timeoutMs: this.timeoutMs,
+          accept: 'text/html,application/xhtml+xml',
+          fetchImpl: this.fetchImpl,
+        });
+        const slugs = parseCollectionGiftLinks(page.buffer.toString('utf8'), collectionPart);
+        if (slugs.length > 0) return slugs.slice(0, Math.max(1, limit));
+      } catch {
+        /* страница коллекции недоступна — пробуем следующий кандидат/фолбэк */
+      }
+    }
+    // Фолбэк: проверяем несколько предсказуемых номеров экземпляров на fragment.com.
+    const probes = [1, 2, 3, 7, 10, 42, 100, 777, 1000, 2024, 2032];
+    const found: string[] = [];
+    for (const edition of probes) {
+      if (found.length >= Math.max(1, limit)) break;
+      const slug = `${collectionPart.toLowerCase().replace(/[^a-z0-9]/g, '')}-${edition}`;
+      try {
+        await safeFetchLimited(`https://fragment.com/gift/${slug}`, {
+          allowedHosts: PAGE_HOSTS,
+          maxBytes: this.maxPageBytes,
+          timeoutMs: this.timeoutMs,
+          accept: 'text/html,application/xhtml+xml',
+          fetchImpl: this.fetchImpl,
+        });
+        found.push(slug);
+      } catch {
+        /* экземпляра с таким номером нет или Fragment недоступен */
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Авто-синхронизация: сама находит на Fragment подарки нужных коллекций,
+   * прогоняет их через безопасный preview-пайплайн и (если autoConfirm) добавляет
+   * прозрачные модели в каталог. Картинки с фоном автоматически НЕ добавляются.
+   * Коллекции, у которых уже есть готовая модель, пропускаются.
+   */
+  async autoSync(
+    collections: string[],
+    opts: { autoConfirm?: boolean; actor?: string; limitPerCollection?: number; delayMs?: number } = {},
+  ): Promise<AutoSyncSummary> {
+    if (this.autoSyncRunning) {
+      throw new FragmentImportError('AUTO_SYNC_RUNNING', 'Авто-синхронизация с Fragment уже выполняется', 409);
+    }
+    const actor = opts.actor || 'admin';
+    const autoConfirm = Boolean(opts.autoConfirm);
+    const limit = Math.min(5, Math.max(1, opts.limitPerCollection ?? 2));
+    const delayMs = opts.delayMs ?? 600;
+    const summary: AutoSyncSummary = {
+      startedAt: Date.now(), finishedAt: 0, autoConfirm,
+      collections: collections.length, added: 0, previews: 0, skipped: 0, notFound: 0, errors: 0,
+      results: [],
+    };
+    this.autoSyncRunning = true;
+    try {
+      const existing = await this.opts.store.list({ limit: 500 } as any);
+      const readyCollections = new Set<string>();
+      for (const g of existing.items || []) {
+        if ((g.imageUrl || g.animationUrl) && g.assetStatus === 'ready') {
+          readyCollections.add(normalizeCollectionKey(g.collection));
+        }
+      }
+      for (const collection of collections) {
+        const key = normalizeCollectionKey(collection);
+        if (!key) { summary.skipped++; continue; }
+        if (readyCollections.has(key)) {
+          summary.results.push({ collection, status: 'skipped-existing', slug: null, draftId: null, message: 'Готовая модель уже есть в каталоге' });
+          summary.skipped++;
+          continue;
+        }
+        let slugs: string[] = [];
+        try {
+          slugs = await this.discoverCollectionSlugs(collection, limit);
+        } catch (err) {
+          summary.results.push({ collection, status: 'error', slug: null, draftId: null, message: err instanceof Error ? err.message : String(err) });
+          summary.errors++;
+          continue;
+        }
+        if (slugs.length === 0) {
+          summary.results.push({ collection, status: 'not-found', slug: null, draftId: null, message: 'На Fragment не нашлось публичных страниц подарков этой коллекции' });
+          summary.notFound++;
+          continue;
+        }
+        for (const slug of slugs) {
+          if (delayMs > 0) await sleep(delayMs);
+          try {
+            const inCatalog = await this.opts.store.getBySlug(slug);
+            if (inCatalog) {
+              summary.results.push({ collection, status: 'duplicate', slug, draftId: null, message: 'Уже есть в каталоге' });
+              summary.skipped++;
+              continue;
+            }
+            const draft = await this.previewFromUrl(`https://fragment.com/gift/${slug}`, actor);
+            if (autoConfirm && draft.analysis.transparency !== 'background') {
+              const rec = await this.confirmDraft(draft.id, { rarity: draft.rarity ?? undefined }, actor);
+              readyCollections.add(normalizeCollectionKey(collection));
+              summary.results.push({ collection, status: 'added', slug: rec.slug, draftId: draft.id, message: `Добавлено: ${rec.name} (${draft.analysis.transparency === 'transparent' ? 'прозрачная модель' : 'анимация'})` });
+              summary.added++;
+            } else {
+              summary.results.push({
+                collection, status: 'preview', slug: draft.slug, draftId: draft.id,
+                message: autoConfirm
+                  ? 'Оставлено на ручное подтверждение: только изображение с фоном'
+                  : `Предпросмотр создан (${draft.analysis.transparency})`,
+              });
+              summary.previews++;
+            }
+          } catch (err) {
+            const e = err instanceof FragmentImportError ? err : null;
+            summary.results.push({ collection, status: e?.code === 'DUPLICATE' ? 'duplicate' : 'error', slug, draftId: null, message: e?.message || (err instanceof Error ? err.message : String(err)) });
+            if (e?.code === 'DUPLICATE') summary.skipped++; else summary.errors++;
+          }
+        }
+      }
+    } finally {
+      summary.finishedAt = Date.now();
+      this.autoSyncRunning = false;
+    }
+    await this.opts.store.addAudit({
+      actor, action: 'fragment.autoSync', target: null,
+      details: `autoConfirm=${autoConfirm} · добавлено: ${summary.added} · предпросмотров: ${summary.previews} · пропущено: ${summary.skipped} · не найдено: ${summary.notFound} · ошибок: ${summary.errors}`,
+    }).catch(() => undefined);
+    return summary;
   }
 
   async rejectDraft(draftId: string, actor = 'admin'): Promise<FragmentDraft> {

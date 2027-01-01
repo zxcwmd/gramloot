@@ -124,6 +124,7 @@ export default function Admin() {
   const [uploadEdition, setUploadEdition] = useState('');
   const [uploadRarity, setUploadRarity] = useState('common');
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [fragAutoResult, setFragAutoResult] = useState<{ added: number; previews: number; skipped: number; notFound: number; errors: number; autoConfirm: boolean; results: { collection: string; status: string; slug: string | null; message: string | null }[] } | null>(null);
 
   const loadHealth = useCallback(async () => {
     try {
@@ -394,6 +395,32 @@ export default function Admin() {
       }
     } catch {
       pushToast({ title: 'Сервер недоступен', text: '', kind: 'lose' });
+    } finally { setBusy(null); }
+  };
+
+  const doFragAutoSync = async (autoConfirm: boolean) => {
+    setBusy('frag-auto');
+    setFragAutoResult(null);
+    try {
+      const { status: st, data } = await apiFetch('/api/admin/fragment/auto-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoConfirm, limitPerCollection: 2 }),
+      }, token);
+      if (st === 200 && data?.ok && data.summary) {
+        setFragAutoResult(data.summary);
+        const s = data.summary;
+        pushToast({
+          title: autoConfirm ? 'Авто-синхронизация завершена' : 'Поиск моделей завершён',
+          text: `Добавлено: ${s.added} · предпросмотров: ${s.previews} · пропущено: ${s.skipped} · ошибок: ${s.errors}`,
+          kind: s.errors > 0 && s.added === 0 && s.previews === 0 ? 'lose' : 'win',
+        });
+        haptic('success', save?.settings?.haptics ?? true);
+        void loadCatalog(); void loadStatus(token); void loadFragmentImports(token); void loadAudit(token);
+      } else {
+        pushToast({ title: 'Авто-синхронизация не выполнена', text: data?.message || `HTTP ${st}`, kind: 'lose' });
+      }
+    } catch {
+      pushToast({ title: 'Сервер недоступен', text: 'Ранее сохранённые ассеты не затронуты', kind: 'lose' });
     } finally { setBusy(null); }
   };
 
@@ -679,6 +706,58 @@ export default function Admin() {
           </label>
         </div>
         <p className="text-[11px] text-soft mt-1.5">Под картинкой в игре показывается только название коллекции; номер экземпляра хранится лишь в метаданных.</p>
+
+        <div className="mt-4 pt-4 border-t border-line">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-sm flex-1 min-w-[200px]">Авто-поиск моделей на Fragment</span>
+            <button
+              onClick={() => void doFragAutoSync(false)}
+              disabled={busy === 'frag-auto' || !token}
+              className="bg-panel2 border border-line font-bold px-4 h-11 rounded-2xl inline-flex items-center gap-2 hover:border-accent/50 active:scale-95 transition disabled:opacity-40"
+            >
+              <RefreshCw size={15} className={busy === 'frag-auto' ? 'animate-spin' : ''} />
+              {busy === 'frag-auto' ? 'Ищу на Fragment…' : 'Найти модели без добавления'}
+            </button>
+            <button
+              onClick={() => void doFragAutoSync(true)}
+              disabled={busy === 'frag-auto' || !token}
+              className="btn-primary text-white font-bold px-4 h-11 rounded-2xl inline-flex items-center gap-2 disabled:opacity-40 active:scale-95"
+            >
+              <Check size={15} />
+              Найти и добавить прозрачные
+            </button>
+          </div>
+          <p className="text-[11px] text-soft mt-1.5 leading-relaxed">
+            Программа сама обойдёт коллекции GramLOOT, найдёт публичные страницы подарков на Fragment, скачает и проверит модели тем же безопасным пайплайном.
+            Кнопка «добавить» сразу добавляет только прозрачные модели и анимации; картинки с фоном останутся предпросмотрами ниже для ручного решения.
+            Коллекции с уже готовой моделью пропускаются. На сервере можно включить расписание: <span className="font-mono">FRAGMENT_AUTO_SYNC=startup</span>, <span className="font-mono">FRAGMENT_AUTO_SYNC_CONFIRM=true</span>, <span className="font-mono">FRAGMENT_AUTO_SYNC_INTERVAL_HOURS=24</span>.
+          </p>
+          {fragAutoResult && (
+            <div className="rounded-2xl bg-panel2 border border-line p-3.5 mt-3">
+              <div className="text-xs font-extrabold text-muted uppercase tracking-wide mb-2">
+                Результат: добавлено {fragAutoResult.added} · предпросмотров {fragAutoResult.previews} · пропущено {fragAutoResult.skipped} · не найдено {fragAutoResult.notFound} · ошибок {fragAutoResult.errors}
+              </div>
+              <div className="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto pr-1">
+                {fragAutoResult.results.map((r, i) => (
+                  <div key={i} className="flex items-center gap-2 flex-wrap text-xs">
+                    <span className={`text-[10px] font-extrabold uppercase tracking-wide border rounded-full px-2 py-0.5 ${
+                      r.status === 'added' ? 'bg-emerald-500/12 border-emerald-400/35 text-emerald-300'
+                      : r.status === 'preview' ? 'bg-sky-500/12 border-sky-400/35 text-sky-300'
+                      : r.status === 'error' ? 'bg-rose-500/12 border-rose-400/35 text-rose-300'
+                      : 'bg-panel3 border-line text-muted'
+                    }`}>
+                      {r.status === 'added' ? 'добавлено' : r.status === 'preview' ? 'предпросмотр' : r.status === 'skipped-existing' ? 'уже есть модель' : r.status === 'duplicate' ? 'дубликат' : r.status === 'not-found' ? 'не найдено' : 'ошибка'}
+                    </span>
+                    <span className="font-bold">{r.collection}</span>
+                    {r.slug && <span className="text-muted">{r.slug}</span>}
+                    {r.message && <span className="text-soft">{r.message}</span>}
+                  </div>
+                ))}
+                {fragAutoResult.results.length === 0 && <p className="text-xs text-muted">Ничего не найдено. Fragment мог быть недоступен — ранее сохранённые модели не затронуты, попробуйте позже.</p>}
+              </div>
+            </div>
+          )}
+        </div>
         {!token && <p className="text-xs text-muted mt-2">Укажите ADMIN_TOKEN выше — импорт доступен только администратору (проверяется на сервере).</p>}
 
         {fragDrafts.length > 0 && (
