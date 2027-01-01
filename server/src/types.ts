@@ -38,6 +38,10 @@ export interface NftGiftRecord {
   format: string | null;
   assetStatus: 'none' | 'ready' | 'error';
   assetError: string | null;
+  /** откуда получена виртуальная копия: telegram (MTProto) | fragment | manual */
+  source?: 'telegram' | 'fragment' | 'manual' | string | null;
+  /** редкость не была указана источником (Fragment) — выбрана администратором/дефолт */
+  rarityUnknown?: boolean;
   updatedAt: number;
 }
 
@@ -61,5 +65,18 @@ export interface SyncErrorRecord {
 }
 
 export interface ErrorDraft extends Omit<SyncErrorRecord, 'id' | 'at'> {
+  at?: number;
+}
+
+export interface AuditEntry {
+  id: string;
+  at: number;
+  actor: string;
+  action: string;
+  target: string | null;
+  details: string | null;
+}
+
+export interface AuditDraft extends Omit<AuditEntry, 'id' | 'at'> {
   at?: number;
 }

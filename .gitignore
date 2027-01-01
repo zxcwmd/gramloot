@@ -7,6 +7,8 @@ server/.telegram-session
 server/.telegram-login.html
 .env
 assets/*.sqlite*
+assets/imports/
+assets/fragment-imports.json
 assets/gifts/*
 !assets/gifts/.gitkeep
 *.tsbuildinfo

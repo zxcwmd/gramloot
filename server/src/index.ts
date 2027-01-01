@@ -7,6 +7,8 @@ import { config, telegramConfigured, serverRoot } from './config.js';
 import { createGiftStore } from './db/repository.js';
 import { TelegramGiftClient, TelegramError } from './telegram/client.js';
 import { GiftAssetLoader } from './services/assetLoader.js';
+import multer from 'multer';
+import { FragmentImporter, FragmentImportError } from './services/fragmentImporter.js';
 import { verifyInitData } from './services/initData.js';
 import type { NftGiftRecord } from './types.js';
 
@@ -60,11 +62,24 @@ try {
 const telegram = new TelegramGiftClient();
 const loader = new GiftAssetLoader(store, telegram, config.assetsDir);
 
+// Fragment Importer: отдельный модуль БЕЗ MTProto (без API ID/Hash и сессий).
+const fragmentImporter = new FragmentImporter({
+  store,
+  assetsDir: config.assetsDir,
+  timeoutMs: config.fragmentTimeoutMs,
+  maxPageBytes: config.fragmentMaxPageBytes,
+  maxFileBytes: config.fragmentMaxFileBytes,
+});
+
 // раздаём скачанные оригинальные модели: /assets/gifts/<collection>/<slug>/model.webp
 app.use('/assets', express.static(config.assetsDir, { maxAge: '7d', immutable: false }));
 
 /* ---------------- helpers ---------------- */
 function sendError(res: Response, err: unknown) {
+  if (err instanceof FragmentImportError) {
+    res.status(err.status).json({ ok: false, code: err.code, message: err.message });
+    return;
+  }
   if (err instanceof TelegramError) {
     const status = err.code === 'TELEGRAM_NOT_CONFIGURED' || err.code === 'SESSION_NOT_AUTHORIZED' ? 503 : 502;
     res.status(status).json({ ok: false, code: err.code, message: err.message });
@@ -262,6 +277,22 @@ app.post('/api/admin/gifts/:id/retry-assets', rateLimit(60_000, 60), requireAdmi
   }
 });
 
+/** Удаление записи каталога (только админ; действие пишется в аудит). */
+app.delete('/api/admin/gifts/:slug', rateLimit(60_000, 60), requireAdmin, async (req, res) => {
+  try {
+    const existing = (await store.getBySlug(req.params.slug)) || (await store.getById(req.params.slug));
+    if (!existing) {
+      res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Запись не найдена' });
+      return;
+    }
+    const removed = await store.deleteGift(existing.slug);
+    await store.addAudit({ actor: 'admin', action: 'gift.delete', target: existing.slug, details: existing.collection });
+    res.json({ ok: true, item: removed });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 /** Ручное создание/правка записи каталога (метаданные без скачивания). */
 app.put('/api/admin/gifts/:slug', rateLimit(60_000, 120), requireAdmin, async (req, res) => {
   try {
@@ -285,6 +316,8 @@ app.put('/api/admin/gifts/:slug', rateLimit(60_000, 120), requireAdmin, async (r
       edition: req.body?.edition ?? existing?.edition ?? null,
       stars: req.body?.stars ?? existing?.stars ?? null,
       documentId: existing?.documentId ?? null,
+      source: (req.body?.source as any) ?? existing?.source ?? null,
+      rarityUnknown: existing?.rarityUnknown ?? undefined,
       mimeType: existing?.mimeType ?? null,
       format: existing?.format ?? null,
       assetStatus: existing?.assetStatus ?? 'none',
@@ -308,6 +341,89 @@ app.put('/api/admin/cases/config', rateLimit(60_000, 60), requireAdmin, async (r
     }
     await store.setCaseCollections(clean);
     res.json({ ok: true, cases: clean });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+/* ---------------- Fragment Importer (админ, без MTProto) ----------------
+   Принимаются только fragment.com/gift/… и t.me/nft/…; картинки грузятся
+   только с nft.fragment.com / fragment.com, редиректы на чужие домены запрещены,
+   формат/размер/прозрачность проверяются по содержимому. В каталог — только
+   после подтверждения администратора (preview -> confirm). */
+const fragmentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: config.fragmentMaxFileBytes, files: 1 },
+});
+
+app.get('/api/admin/audit', rateLimit(60_000, 120), requireAdmin, async (_req, res) => {
+  try {
+    res.json({ ok: true, audit: await store.listAudit(200) });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.get('/api/admin/fragment/imports', rateLimit(60_000, 120), requireAdmin, async (_req, res) => {
+  try {
+    res.json({ ok: true, imports: fragmentImporter.listDrafts() });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.post('/api/admin/fragment/preview', rateLimit(60_000, 20), requireAdmin, async (req, res) => {
+  try {
+    const url = String(req.body?.url || '');
+    if (!url) {
+      res.status(400).json({ ok: false, code: 'BAD_URL', message: 'Укажите ссылку вида https://fragment.com/gift/PlushPepe-1234' });
+      return;
+    }
+    const draft = await fragmentImporter.previewFromUrl(url, 'admin');
+    res.json({ ok: true, draft });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.post('/api/admin/fragment/upload', rateLimit(60_000, 20), requireAdmin, fragmentUpload.single('file'), async (req, res) => {
+  try {
+    const file = (req as any).file as { buffer: Buffer; originalname?: string } | undefined;
+    if (!file?.buffer?.length) {
+      res.status(400).json({ ok: false, code: 'BAD_FILE', message: 'Файл не загрузился. Нужен PNG или WebP.' });
+      return;
+    }
+    const editionRaw = req.body?.edition;
+    const edition = editionRaw === '' || editionRaw == null ? null : Number(editionRaw);
+    const draft = await fragmentImporter.previewFromUpload({
+      buffer: file.buffer,
+      originalName: file.originalname,
+      collection: String(req.body?.collection || ''),
+      edition,
+      rarity: (req.body?.rarity as any) || null,
+    }, 'admin');
+    res.json({ ok: true, draft });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.post('/api/admin/fragment/imports/:id/confirm', rateLimit(60_000, 60), requireAdmin, async (req, res) => {
+  try {
+    const item = await fragmentImporter.confirmDraft(req.params.id, {
+      rarity: (req.body?.rarity as any) || null,
+      acknowledgeBackground: Boolean(req.body?.acknowledgeBackground),
+    }, 'admin');
+    res.json({ ok: true, item });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.post('/api/admin/fragment/imports/:id/reject', rateLimit(60_000, 60), requireAdmin, async (req, res) => {
+  try {
+    const draft = await fragmentImporter.rejectDraft(req.params.id, 'admin');
+    res.json({ ok: true, draft });
   } catch (err) {
     sendError(res, err);
   }

@@ -14,9 +14,9 @@ import {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Format = 'webp' | 'png' | 'jpeg' | 'gif' | 'webm' | 'mp4' | 'tgs' | 'bin';
+export type DetectedFormat = 'webp' | 'png' | 'jpeg' | 'gif' | 'webm' | 'mp4' | 'tgs' | 'bin';
 
-function detectFormat(buf: Buffer, mimeType?: string | null): Format {
+export function detectFormat(buf: Buffer, mimeType?: string | null): DetectedFormat {
   if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
   if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
@@ -34,8 +34,8 @@ function detectFormat(buf: Buffer, mimeType?: string | null): Format {
   return 'bin';
 }
 
-const isVideo = (f: Format) => f === 'webm' || f === 'mp4';
-const isRaster = (f: Format) => f === 'webp' || f === 'png' || f === 'jpeg' || f === 'gif';
+const isVideo = (f: DetectedFormat) => f === 'webm' || f === 'mp4';
+const isRaster = (f: DetectedFormat) => f === 'webp' || f === 'png' || f === 'jpeg' || f === 'gif';
 
 /**
  * Gift Asset Loader: скачивает оригинальные документы моделей из Telegram,
@@ -59,7 +59,7 @@ export class GiftAssetLoader {
   }
 
   /** Ищет уже скачанные файлы модели в папке предмета (кэш между синками). */
-  private findCached(dir: string): { image: string | null; animation: string | null; format: Format | null } {
+  private findCached(dir: string): { image: string | null; animation: string | null; format: DetectedFormat | null } {
     if (!fs.existsSync(dir)) return { image: null, animation: null, format: null };
     const files = fs.readdirSync(dir);
     const preview = files.find((f) => /^model\.webp$|^model\.png$/i.test(f)) ?? null;
@@ -70,7 +70,7 @@ export class GiftAssetLoader {
       : video
         ? (video.endsWith('.webm') ? 'webm' : 'mp4')
         : anyModel
-          ? (anyModel.split('.').pop() as Format)
+          ? (anyModel.split('.').pop() as DetectedFormat)
           : null;
     return { image: preview, animation: video, format };
   }

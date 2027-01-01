@@ -36,6 +36,8 @@ export interface NftGiftRecord {
   format: string | null;
   assetStatus: 'none' | 'ready' | 'error';
   assetError: string | null;
+  source?: 'telegram' | 'fragment' | 'manual' | string | null;
+  rarityUnknown?: boolean;
   updatedAt: number;
 }
 

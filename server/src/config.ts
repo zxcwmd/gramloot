@@ -49,6 +49,11 @@ export const config = {
     : path.resolve(repoRoot, 'assets'),
 
   autoSyncOnStart: process.env.AUTO_SYNC_ON_START === 'true',
+
+  /** Fragment Importer: лимиты и таймауты публичного импорта (без MTProto). */
+  fragmentTimeoutMs: Math.min(30_000, Math.max(1_000, Number(process.env.FRAGMENT_TIMEOUT_MS || 8_000))),
+  fragmentMaxPageBytes: Math.min(10_000_000, Math.max(100_000, Number(process.env.FRAGMENT_MAX_PAGE_BYTES || 2_000_000))),
+  fragmentMaxFileBytes: Math.min(50_000_000, Math.max(100_000, Number(process.env.FRAGMENT_MAX_FILE_BYTES || 12_000_000))),
 };
 
 export const telegramConfigured = Boolean(config.telegramApiId && config.telegramApiHash);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import type { CatalogQuery, NftGiftRecord, SyncErrorRecord, ErrorDraft } from '../types.js';
+import type { AuditDraft, AuditEntry, CatalogQuery, NftGiftRecord, SyncErrorRecord, ErrorDraft } from '../types.js';
 
 export interface GiftStore {
   driver: 'sqlite' | 'postgres' | 'json';
@@ -15,6 +15,9 @@ export interface GiftStore {
   collections(): Promise<string[]>;
   addError(e: ErrorDraft): Promise<SyncErrorRecord>;
   listErrors(limit?: number): Promise<SyncErrorRecord[]>;
+  deleteGift(slugOrId: string): Promise<NftGiftRecord | null>;
+  addAudit(e: AuditDraft): Promise<AuditEntry>;
+  listAudit(limit?: number): Promise<AuditEntry[]>;
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string): Promise<void>;
   getCaseCollections(): Promise<Record<string, string[]>>;
@@ -73,13 +76,14 @@ function filterRecords(items: NftGiftRecord[], q: CatalogQuery): NftGiftRecord[]
 interface JsonDb {
   gifts: NftGiftRecord[];
   errors: SyncErrorRecord[];
+  audit: AuditEntry[];
   meta: Record<string, string>;
   caseCollections: Record<string, string[]>;
 }
 
 class JsonStore implements GiftStore {
   driver = 'json' as const;
-  private db: JsonDb = { gifts: [], errors: [], meta: {}, caseCollections: {} };
+  private db: JsonDb = { gifts: [], errors: [], audit: [], meta: {}, caseCollections: {} };
   constructor(private file: string) {}
   async init() {
     try {
@@ -88,12 +92,13 @@ class JsonStore implements GiftStore {
         this.db = {
           gifts: Array.isArray(raw.gifts) ? raw.gifts : [],
           errors: Array.isArray(raw.errors) ? raw.errors : [],
+          audit: Array.isArray(raw.audit) ? raw.audit : [],
           meta: raw.meta ?? {},
           caseCollections: raw.caseCollections ?? {},
         };
       }
     } catch {
-      this.db = { gifts: [], errors: [], meta: {}, caseCollections: {} };
+      this.db = { gifts: [], errors: [], audit: [], meta: {}, caseCollections: {} };
     }
   }
   private persist() {
@@ -130,6 +135,22 @@ class JsonStore implements GiftStore {
     return rec;
   }
   async listErrors(limit = 100) { return this.db.errors.slice(0, limit); }
+  async deleteGift(slugOrId: string) {
+    const i = this.db.gifts.findIndex((g) => g.slug === slugOrId || g.id === slugOrId);
+    if (i < 0) return null;
+    const [removed] = this.db.gifts.splice(i, 1);
+    this.persist();
+    return removed;
+  }
+  async addAudit(e: AuditDraft) {
+    const rec: AuditEntry = { id: uid(), at: e.at ?? Date.now(), actor: e.actor, action: e.action, target: e.target ?? null, details: e.details ?? null };
+    this.db.audit.unshift(rec);
+    this.db.audit = this.db.audit.slice(0, 1000);
+    this.persist();
+    return rec;
+  }
+  async listAudit(limit = 100) { return this.db.audit.slice(0, limit); }
+
   async getMeta(key: string) { return this.db.meta[key] ?? null; }
   async setMeta(key: string, value: string) { this.db.meta[key] = value; this.persist(); }
   async getCaseCollections() { return this.db.caseCollections; }
@@ -172,6 +193,7 @@ class SqliteStore implements GiftStore {
       );
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS case_collections (case_id TEXT PRIMARY KEY, collections TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS audit_log (id TEXT PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT, details TEXT);
     `);
   }
   async close() { try { this.db?.close(); } catch { /* noop */ } }
@@ -227,6 +249,24 @@ class SqliteStore implements GiftStore {
       id: r.id, at: r.at, scope: r.scope, message: r.message, slug: r.slug ?? null, giftId: r.gift_id ?? null,
     }));
   }
+  async deleteGift(slugOrId: string) {
+    const row = this.db.prepare('SELECT slug, data FROM gifts WHERE slug = ? OR id = ?').get(slugOrId, slugOrId) as any;
+    if (!row) return null;
+    this.db.prepare('DELETE FROM gifts WHERE slug = ?').run(row.slug);
+    return JSON.parse(row.data) as NftGiftRecord;
+  }
+  async addAudit(e: AuditDraft) {
+    const rec: AuditEntry = { id: uid(), at: e.at ?? Date.now(), actor: e.actor, action: e.action, target: e.target ?? null, details: e.details ?? null };
+    this.db.prepare('INSERT INTO audit_log (id, at, actor, action, target, details) VALUES (?,?,?,?,?,?)')
+      .run(rec.id, rec.at, rec.actor, rec.action, rec.target, rec.details);
+    return rec;
+  }
+  async listAudit(limit = 100) {
+    return (this.db.prepare('SELECT * FROM audit_log ORDER BY at DESC LIMIT ?').all(limit) as any[]).map((r) => ({
+      id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target ?? null, details: r.details ?? null,
+    }));
+  }
+
   async getMeta(key: string) {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as any;
     return row?.value ?? null;
@@ -275,6 +315,7 @@ class PgStore implements GiftStore {
       );
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS case_collections (case_id TEXT PRIMARY KEY, collections TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS audit_log (id TEXT PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT, details TEXT);
     `);
   }
   async close() { try { await this.pool?.end(); } catch { /* noop */ } }
@@ -326,6 +367,23 @@ class PgStore implements GiftStore {
     const r = await this.pool.query('SELECT * FROM sync_errors ORDER BY at DESC LIMIT $1', [limit]);
     return r.rows.map((x: any) => ({ id: x.id, at: Number(x.at), scope: x.scope, message: x.message, slug: x.slug ?? null, giftId: x.gift_id ?? null }));
   }
+  async deleteGift(slugOrId: string) {
+    const found = await this.pool.query('SELECT slug, data FROM gifts WHERE slug = $1 OR id = $1', [slugOrId]);
+    if (!found.rows[0]) return null;
+    await this.pool.query('DELETE FROM gifts WHERE slug = $1', [found.rows[0].slug]);
+    return found.rows[0].data as NftGiftRecord;
+  }
+  async addAudit(e: AuditDraft) {
+    const rec: AuditEntry = { id: uid(), at: e.at ?? Date.now(), actor: e.actor, action: e.action, target: e.target ?? null, details: e.details ?? null };
+    await this.pool.query('INSERT INTO audit_log (id, at, actor, action, target, details) VALUES ($1,$2,$3,$4,$5,$6)',
+      [rec.id, rec.at, rec.actor, rec.action, rec.target, rec.details]);
+    return rec;
+  }
+  async listAudit(limit = 100) {
+    const r = await this.pool.query('SELECT * FROM audit_log ORDER BY at DESC LIMIT $1', [limit]);
+    return r.rows.map((x: any) => ({ id: x.id, at: Number(x.at), actor: x.actor, action: x.action, target: x.target ?? null, details: x.details ?? null }));
+  }
+
   async getMeta(key: string) {
     const r = await this.pool.query('SELECT value FROM meta WHERE key = $1', [key]);
     return r.rows[0]?.value ?? null;
