@@ -6,7 +6,7 @@ import { CASES, ITEM_BY_ID, RARITY_META, type CaseDef } from '../lib/data';
 import type { ItemTemplate, Rarity } from '../lib/types';
 import { fmt } from '../lib/format';
 import { ItemArt, ItemIcon, ItemVisual, RarityBadge } from '../components/ItemArt';
-import { useNftCatalog, useCaseCollections, dynamicNftItems, resolveOwnedItem, normalizeCollectionKey } from '../lib/nft';
+import { useNftCatalog, useCaseCollections, caseNftItems, resolveOwnedItem } from '../lib/nft';
 import { PageHeader, Modal, CoinAmount, EmptyState, HistoryList } from '../components/UI';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -64,23 +64,6 @@ export default function Cases() {
     });
   }, []);
 
-  const expected = useMemo(() => {
-    // грубая оценка матожидания кейса
-    const map = new Map<string, number>();
-    for (const c of CASES) {
-      const total = Object.values(c.rarityWeights).reduce((a, b) => a + b, 0) || 1;
-      let ev = 0;
-      for (const [rarity, w] of Object.entries(c.rarityWeights) as [Rarity, number][]) {
-        const items = c.pool.map((id) => ITEM_BY_ID[id]).filter((i) => i?.rarity === rarity);
-        if (items.length === 0) continue;
-        const avg = items.reduce((a, i) => a + i.value, 0) / items.length;
-        ev += (w / total) * avg;
-      }
-      map.set(c.id, ev);
-    }
-    return map;
-  }, []);
-
   const collectionsFor = useCallback(
     (c: CaseDef): string[] => {
       const configured = caseCollectionsCfg[c.id];
@@ -89,18 +72,41 @@ export default function Cases() {
     [caseCollectionsCfg],
   );
 
+  // В кейсах — NFT: модели и предметы коллекций кейса вместо базовых предметов GramLOOT.
+  // Базовые предметы остаются только добивкой, если NFT-предметов меньше трёх.
   const effectivePool = useCallback(
     (c: CaseDef): ItemTemplate[] => {
       const base = c.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean) as ItemTemplate[];
-      if (nftCatalog.records.length === 0) return base;
-      const cols = new Set(collectionsFor(c).map((x) => normalizeCollectionKey(x)));
-      const extra = dynamicNftItems(nftCatalog.records).filter((i) =>
-        cols.has(normalizeCollectionKey(i.nft?.collection || '')),
-      );
-      return [...base, ...extra];
+      const nftItems = caseNftItems(nftCatalog.records, collectionsFor(c));
+      if (nftItems.length === 0) return base;
+      if (nftItems.length >= 3) return nftItems;
+      const pool = [...nftItems];
+      for (const b of base) {
+        if (pool.length >= 3) break;
+        if (!b.nft && !pool.some((i) => i.id === b.id)) pool.push(b);
+      }
+      return pool;
     },
     [nftCatalog.records, collectionsFor],
   );
+
+  const expected = useMemo(() => {
+    // матожидание по фактическому (NFT) пулу кейса; пустая редкость = среднее по пулу (как фолбэк в rollItem)
+    const map = new Map<string, number>();
+    for (const c of CASES) {
+      const total = Object.values(c.rarityWeights).reduce((a, b) => a + b, 0) || 1;
+      const pool = effectivePool(c);
+      const overallAvg = pool.length ? pool.reduce((a, i) => a + i.value, 0) / pool.length : 0;
+      let ev = 0;
+      for (const [rarity, w] of Object.entries(c.rarityWeights) as [Rarity, number][]) {
+        const items = pool.filter((i) => i.rarity === rarity);
+        const avg = items.length ? items.reduce((a, i) => a + i.value, 0) / items.length : overallAvg;
+        ev += (w / total) * avg;
+      }
+      map.set(c.id, ev);
+    }
+    return map;
+  }, [effectivePool]);
 
   const openCase = useCallback(
     (c: CaseDef) => {

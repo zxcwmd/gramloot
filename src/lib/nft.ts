@@ -269,6 +269,49 @@ export function resolveOwnedItem(owned: OwnedItem, records: NftGiftRecord[]): It
   return lookupItem(owned.itemId, records) ?? owned.template ?? null;
 }
 
+/**
+ * NFT-предметы для кейса по его коллекциям: сначала записи каталога С МОДЕЛЯМИ
+ * (настоящие NFT, до двух на коллекцию), затем статичные NFT-предметы коллекций
+ * без модели и прочие записи этих коллекций. Базовых предметов тут нет.
+ */
+export function caseNftItems(records: NftGiftRecord[], collections: string[]): ItemTemplate[] {
+  const wanted = new Set(collections.map(normalizeCollectionKey).filter(Boolean));
+  if (wanted.size === 0) return [];
+  const out: ItemTemplate[] = [];
+  const seenSlug = new Set<string>();
+  const mediaByCol = new Map<string, number>();
+  const pushRec = (rec: NftGiftRecord) => {
+    if (seenSlug.has(rec.slug)) return;
+    seenSlug.add(rec.slug);
+    out.push(nftRecordToItem(rec));
+  };
+  for (const rec of records) {
+    const key = normalizeCollectionKey(rec.collection || rec.slug);
+    if (!wanted.has(key)) continue;
+    if (!rec.imageUrl && !rec.animationUrl) continue;
+    const n = mediaByCol.get(key) ?? 0;
+    if (n >= 2) continue;
+    mediaByCol.set(key, n + 1);
+    pushRec(rec);
+  }
+  for (const item of ITEMS) {
+    if (!item.nft) continue;
+    const key = normalizeCollectionKey(item.nft.collection);
+    if (!wanted.has(key)) continue;
+    if ((mediaByCol.get(key) ?? 0) > 0) continue;
+    out.push(item);
+  }
+  const known = staticNftCollections();
+  for (const rec of records) {
+    const key = normalizeCollectionKey(rec.collection || rec.slug);
+    if (!wanted.has(key)) continue;
+    if (rec.imageUrl || rec.animationUrl) continue;
+    if (known.has(key)) continue;
+    pushRec(rec);
+  }
+  return out;
+}
+
 /** Игровые предметы для записей каталога, которых нет в статичном пуле GramLOOT. */
 export function dynamicNftItems(records: NftGiftRecord[]): ItemTemplate[] {
   const known = staticNftCollections();

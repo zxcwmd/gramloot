@@ -6,7 +6,7 @@ import { ITEMS, ITEM_BY_ID, RARITY_META } from '../lib/data';
 import type { ItemTemplate } from '../lib/types';
 import { fmt } from '../lib/format';
 import { ItemVisual, RarityBadge } from '../components/ItemArt';
-import { useNftCatalog, dynamicNftItems, resolveOwnedItem } from '../lib/nft';
+import { useNftCatalog, dynamicNftItems, resolveOwnedItem, resolveNftRecord } from '../lib/nft';
 import { PageHeader, EmptyState, HistoryList } from '../components/UI';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -24,7 +24,7 @@ export default function Upgrades() {
     inventory, removeItem, addItem, recordRound, save, pushToast, go, grantStarterItem,
   } = useGame();
   const [sourceUid, setSourceUid] = useState<string | null>(null);
-  const [targetId, setTargetId] = useState<string>('crystal-plane');
+  const [targetId, setTargetId] = useState<string>('nft-plush-pepe');
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0); // 0..1 анимация круга
   const [resultText, setResultText] = useState('');
@@ -39,11 +39,18 @@ export default function Upgrades() {
 
   // целевые предметы — дороже выбранного источника (или все, если источника нет)
   const targets = useMemo(() => {
-    const all = [...ITEMS, ...extraTargets].sort((a, b) => a.value - b.value);
+    // сначала NFT с настоящими моделями, затем остальные NFT, потом базовые предметы
+    const categorized = [...ITEMS, ...extraTargets].map((i) => {
+      const rec = resolveNftRecord(i, nftCatalog.records);
+      const cat = rec?.imageUrl || rec?.animationUrl ? 0 : i.nft ? 1 : 2;
+      return { i, cat };
+    });
+    categorized.sort((a, b) => a.cat - b.cat || a.i.value - b.i.value);
+    const all = categorized.map((x) => x.i);
     if (!sourceItem) return all;
     const higher = all.filter((i) => i.value > sourceItem.value);
     return higher.length > 0 ? higher : all;
-  }, [sourceItem, extraTargets]);
+  }, [sourceItem, extraTargets, nftCatalog.records]);
 
   const searchedTargets = useMemo(() => {
     const q = targetSearch.trim().toLowerCase();
