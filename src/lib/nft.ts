@@ -110,7 +110,10 @@ export function useNftCatalog(): NftCatalogState {
       setState({ records: cache.records, source: cache.source, error: cache.error, loading: false });
     };
     const load = () => {
-      if (!cachePromise) cachePromise = loadCatalog();
+      // если первая загрузка была при недоступном бэкенде (стартовал позже фронта) —
+      // не залипаем на пустом кэше: пробуем ещё раз при следующем монтировании
+      const stale = !cache || cache.source === 'unavailable' || cache.records.length === 0;
+      if (!cachePromise || stale) cachePromise = loadCatalog();
       void cachePromise.then(apply);
     };
     load();
@@ -232,7 +235,7 @@ export function nftRecordToItem(rec: NftGiftRecord): ItemTemplate {
   const value = Math.min(60000, base + (rec.stars ? Math.min(4000, rec.stars * 2) : 0));
   return {
     id: `nft-rec-${rec.slug.replace(/[^A-Za-z0-9_-]/g, '-')}`,
-    name: rec.modelName && rec.modelName !== rec.name ? `${rec.name} · ${rec.modelName}` : rec.name,
+    name: rec.name, // под картинкой — только название коллекции; модель остаётся в nft-метаданных
     rarity,
     value,
     icon: COLLECTION_ICON[normalizeCollectionKey(rec.collection)] ?? 'gift',

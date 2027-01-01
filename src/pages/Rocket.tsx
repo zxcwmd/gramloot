@@ -76,66 +76,80 @@ export default function RocketPage() {
   stateRef.current.phase = phase;
 
   /* ---------- отрисовка графика ---------- */
-  const draw = useCallback((points: { t: number; m: number }[], crashed: boolean, currentM: number) => {
+  const draw = useCallback((points: { t: number; m: number }[], crashed: boolean, currentM: number, showRocket = true) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    // внутреннее разрешение под экран — чёткая графика на retina
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = canvas.clientWidth || 720;
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(((cw * 380) / 720) * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     const W = canvas.width;
     const H = canvas.height;
-    const padL = 46;
-    const padR = 90;
-    const padT = 18;
-    const padB = 34;
+    const S = W / 720;
+    const padL = 52 * S;
+    const padR = 46 * S;
+    const padT = 18 * S;
+    const padB = 34 * S;
     ctx.clearRect(0, 0, W, H);
 
     const maxT = Math.max(8, points.length ? points[points.length - 1].t : 8);
-    const maxM = Math.max(2, currentM);
-
-    // сетка
-    ctx.strokeStyle = 'rgba(120,170,220,0.12)';
-    ctx.lineWidth = 1;
-    ctx.font = '11px Inter, sans-serif';
-    ctx.fillStyle = 'rgba(142,163,188,0.85)';
-    for (let i = 0; i <= 4; i++) {
-      const y = padT + ((H - padT - padB) * i) / 4;
-      ctx.beginPath();
-      ctx.moveTo(padL, y);
-      ctx.lineTo(W - padR, y);
-      ctx.stroke();
-      const mVal = Math.exp(Math.log(maxM) * (1 - i / 4));
-      ctx.fillText(`×${mVal.toFixed(1)}`, 6, y + 4);
-    }
-    for (let i = 0; i <= 5; i++) {
-      const x = padL + ((W - padL - padR) * i) / 5;
-      ctx.beginPath();
-      ctx.moveTo(x, padT);
-      ctx.lineTo(x, H - padB);
-      ctx.stroke();
-      ctx.fillText(`${((maxT * i) / 5).toFixed(0)}с`, x - 8, H - 12);
-    }
-
-    if (points.length < 2) return;
-    const xOf = (t: number) => padL + ((W - padL - padR) * t) / maxT;
+    const rawMaxM = Math.max(2, currentM);
+    const LADDER = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 7, 10, 15, 20, 30, 50, 80, 120, 200];
+    const maxM = LADDER.find((v) => v >= rawMaxM) ?? 200;
     const yOf = (m: number) => {
       const frac = Math.log(Math.max(1, m)) / Math.log(maxM);
       return H - padB - frac * (H - padT - padB);
     };
+    const xOf = (t: number) => padL + ((W - padL - padR) * t) / maxT;
+
+    // сетка: круглые значения множителя по Y и целые секунды по X
+    ctx.strokeStyle = 'rgba(120,170,220,0.12)';
+    ctx.lineWidth = Math.max(1, S);
+    ctx.font = `${11 * S}px Inter, sans-serif`;
+    ctx.fillStyle = 'rgba(142,163,188,0.9)';
+    for (const v of LADDER) {
+      if (v > maxM) break;
+      const y = yOf(v);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(W - padR, y);
+      ctx.stroke();
+      ctx.fillText(`×${v}`, 4 * S, y + 4 * S);
+    }
+    const xStep = maxT <= 12 ? 2 : maxT <= 30 ? 5 : 10;
+    for (let tt = 0; tt <= maxT + 0.001; tt += xStep) {
+      const x = xOf(tt);
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, H - padB);
+      ctx.stroke();
+      ctx.fillText(`${tt}с`, x - 8 * S, H - 12 * S);
+    }
+
+    if (points.length < 2) return;
 
     // заливка под кривой
     ctx.beginPath();
-    points.forEach((p, i) => {
-      const x = xOf(p.t);
-      const y = yOf(p.m);
+    points.forEach((pt, i) => {
+      const x = xOf(pt.t);
+      const y = yOf(pt.m);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = crashed ? '#f43f5e' : '#2aabee';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3.5 * S;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.shadowColor = crashed ? 'rgba(244,63,94,.7)' : 'rgba(42,171,238,.7)';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 12 * S;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -152,10 +166,86 @@ export default function RocketPage() {
     }
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // ракета — строго на кончике кривой, нос по касательной; при краше — взрыв в точке конца
+    const lastP = points[points.length - 1];
+    const prevP = points[Math.max(0, points.length - 2)];
+    const tipX = xOf(lastP.t);
+    const tipY = yOf(lastP.m);
+    if (crashed) {
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      const R = 26 * S;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + 0.3;
+        const len = R * (i % 2 === 0 ? 1.3 : 0.7);
+        ctx.strokeStyle = i % 2 === 0 ? '#fb7185' : '#fbbf24';
+        ctx.lineWidth = 3.5 * S;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * R * 0.35, Math.sin(a) * R * 0.35);
+        ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9 * S, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (showRocket) {
+      const angle = Math.atan2(tipY - yOf(prevP.m), tipX - xOf(prevP.t));
+      const flicker = 0.85 + 0.3 * Math.sin(performance.now() / 45);
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(angle);
+      ctx.scale(S, S);
+      ctx.shadowColor = 'rgba(42,171,238,.8)';
+      ctx.shadowBlur = 14;
+      // пламя позади корпуса
+      ctx.beginPath();
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(-30 * flicker, 6);
+      ctx.lineTo(-24 * flicker, 0);
+      ctx.lineTo(-30 * flicker, -6);
+      ctx.closePath();
+      ctx.fillStyle = '#fb923c';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(-21 * flicker, 3.5);
+      ctx.lineTo(-18 * flicker, 0);
+      ctx.lineTo(-21 * flicker, -3.5);
+      ctx.closePath();
+      ctx.fillStyle = '#fde68a';
+      ctx.fill();
+      // плавники
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, 11); ctx.lineTo(-5, 9); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, -11); ctx.lineTo(-5, -9); ctx.closePath(); ctx.fill();
+      // корпус: нос смотрит вправо (по касательной)
+      const bodyGrad = ctx.createLinearGradient(-14, -10, 18, 10);
+      bodyGrad.addColorStop(0, '#e0f2fe');
+      bodyGrad.addColorStop(0.55, '#7dd3fc');
+      bodyGrad.addColorStop(1, '#2aabee');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-14, -8);
+      ctx.quadraticCurveTo(2, -11, 18, 0);
+      ctx.quadraticCurveTo(2, 11, -14, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      // иллюминатор
+      ctx.fillStyle = '#0c2a44';
+      ctx.beginPath(); ctx.arc(4, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.arc(5.4, -1.4, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }, []);
 
   useEffect(() => {
-    draw([{ t: 0, m: 1 }, { t: 4, m: 1.6 }], false, 1.6);
+    draw([{ t: 0, m: 1 }, { t: 4, m: 1.6 }], false, 1.6, false);
   }, [draw]);
 
   /* ---------- игровой цикл ---------- */
@@ -302,12 +392,6 @@ export default function RocketPage() {
   const crashChipColor = (v: number) =>
     v < 2 ? 'bg-rose-500/15 text-rose-300 border-rose-400/30' : v < 10 ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
 
-  const rocketPos = useMemo(() => {
-    // позиция ракеты по множителю для CSS-анимации (в процентах канвы)
-    const frac = Math.min(1, Math.log(Math.max(1, mult)) / Math.log(8));
-    return { left: `${8 + frac * 68}%`, bottom: `${12 + frac * 52}%` };
-  }, [mult]);
-
   return (
     <div>
       <PageHeader title="Ракетка" subtitle="Забирай выигрыш вовремя — ракета может взорваться!" icon={<Rocket size={22} />} />
@@ -356,22 +440,7 @@ export default function RocketPage() {
             {/* график */}
             <div className="relative">
               <canvas ref={canvasRef} width={720} height={380} className="w-full h-auto rounded-2xl bg-black/25 border border-line" />
-              {/* ракета поверх графика */}
-              {(phase === 'flying' || phase === 'cashed') && (
-                <motion.div
-                  className="absolute pointer-events-none"
-                  style={rocketPos}
-                  animate={{ rotate: [38, 44, 38] }}
-                  transition={{ duration: 0.9, repeat: Infinity }}
-                >
-                  <Rocket size={38} fill="#2aabee" className="text-white" style={{ filter: 'drop-shadow(0 0 12px rgba(42,171,238,.9))' }} />
-                </motion.div>
-              )}
-              {phase === 'crashed' && (
-                <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="text-5xl">💥</span>
-                </motion.div>
-              )}
+              {/* ракета и взрыв рисуются в канве строго на кончике кривой */}
               {phase === 'ready' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
                   <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
