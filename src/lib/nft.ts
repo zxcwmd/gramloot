@@ -86,6 +86,15 @@ async function loadCatalog(): Promise<void> {
   }
 }
 
+export const NFT_CATALOG_REFRESH_EVENT = 'gramloot:nft-catalog-refresh';
+
+/** Сбрасывает кэш каталога (вызывать после импорта/удаления в админке) — игры подхватят модели без перезагрузки. */
+export function invalidateNftCatalog(): void {
+  cache = null;
+  cachePromise = null;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NFT_CATALOG_REFRESH_EVENT));
+}
+
 export function useNftCatalog(): NftCatalogState {
   const [state, setState] = useState<NftCatalogState>(() => ({
     records: cache?.records ?? [],
@@ -96,13 +105,25 @@ export function useNftCatalog(): NftCatalogState {
 
   useEffect(() => {
     let cancelled = false;
-    if (!cachePromise) cachePromise = loadCatalog();
-    void cachePromise.then(() => {
+    const apply = () => {
       if (cancelled || !cache) return;
       setState({ records: cache.records, source: cache.source, error: cache.error, loading: false });
-    });
+    };
+    const load = () => {
+      if (!cachePromise) cachePromise = loadCatalog();
+      void cachePromise.then(apply);
+    };
+    load();
+    const onRefresh = () => {
+      cache = null;
+      cachePromise = null;
+      setState((prev) => ({ ...prev, loading: true }));
+      load();
+    };
+    window.addEventListener(NFT_CATALOG_REFRESH_EVENT, onRefresh);
     return () => {
       cancelled = true;
+      window.removeEventListener(NFT_CATALOG_REFRESH_EVENT, onRefresh);
     };
   }, []);
 
@@ -133,23 +154,48 @@ export function useCaseCollections(): Record<string, string[]> {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Ключ коллекции: PlushPepe == plush-pepe; DurovsCap == DurovCap. */
+export function normalizeCollectionKey(s: string): string {
+  return norm(s).replace('durovscap', 'durovcap');
+}
+
 /**
- * Находит синхронизированную запись Telegram для нашего виртуального предмета:
- * сначала точный slug (PlushPepe-123), затем представитель коллекции (PlushPepe)
- * с изображением, затем с анимацией.
+ * Находит синхронизированную запись каталога для виртуального предмета.
+ * Приоритет — записи С МЕДИА (модель с Fragment/Telegram): точный slug с картинкой,
+ * затем любая запись коллекции с картинкой, затем с анимацией и только потом
+ * «пустая» запись (сид каталога без ассета). Иначе сид-запись PlushPepe без
+ * картинки перекрывала скачанную модель plushpepe-2032.
  */
 export function resolveNftRecord(item: ItemTemplate, records: NftGiftRecord[]): NftGiftRecord | null {
   if (!item.nft || records.length === 0) return null;
-  const exact = records.find((r) => r.slug === item.nft!.slug);
-  if (exact) return exact;
-  const col = norm(item.nft.collection);
-  const same = records.filter((r) => norm(r.collection) === col || norm(r.slug.replace(/-\d+$/, '')) === col);
+  const col = normalizeCollectionKey(item.nft.collection);
+  const slugKey = norm(item.nft.slug);
+  const same = records.filter(
+    (r) => normalizeCollectionKey(r.collection) === col || normalizeCollectionKey(r.slug.replace(/-\d+$/, '')) === col,
+  );
   if (same.length === 0) return null;
+  const exact = same.find((r) => norm(r.slug) === slugKey);
+  if (exact && (exact.imageUrl || exact.animationUrl)) return exact;
   return (
     same.find((r) => r.imageUrl) ??
     same.find((r) => r.animationUrl) ??
+    exact ??
     same[0]
   );
+}
+
+/** По одной готовой записи (с картинкой/анимацией) на коллекцию — для витрин и слотов. */
+export function representativeRecords(records: NftGiftRecord[]): NftGiftRecord[] {
+  const byCol = new Map<string, NftGiftRecord>();
+  for (const rec of records) {
+    if (!rec.imageUrl && !rec.animationUrl) continue;
+    const key = normalizeCollectionKey(rec.collection || rec.slug);
+    if (!key) continue;
+    const cur = byCol.get(key);
+    if (!cur) { byCol.set(key, rec); continue; }
+    if (!cur.imageUrl && rec.imageUrl) byCol.set(key, rec);
+  }
+  return [...byCol.values()];
 }
 
 const COLLECTION_ICON: Record<string, ItemTemplate['icon']> = {
@@ -189,7 +235,7 @@ export function nftRecordToItem(rec: NftGiftRecord): ItemTemplate {
     name: rec.modelName && rec.modelName !== rec.name ? `${rec.name} · ${rec.modelName}` : rec.name,
     rarity,
     value,
-    icon: COLLECTION_ICON[norm(rec.collection)] ?? 'gift',
+    icon: COLLECTION_ICON[normalizeCollectionKey(rec.collection)] ?? 'gift',
     hue: hash,
     emoji: '🎁',
     nft: {
@@ -204,7 +250,7 @@ export function nftRecordToItem(rec: NftGiftRecord): ItemTemplate {
 
 /** Коллекции, уже представленные статичными виртуальными предметами GramLOOT. */
 export function staticNftCollections(): Set<string> {
-  return new Set(ITEMS.filter((i) => i.nft).map((i) => norm(i.nft!.collection)));
+  return new Set(ITEMS.filter((i) => i.nft).map((i) => normalizeCollectionKey(i.nft!.collection)));
 }
 
 /** Предмет по id: статичный ITEMS или динамический предмет из каталога backend. */
@@ -226,7 +272,7 @@ export function dynamicNftItems(records: NftGiftRecord[]): ItemTemplate[] {
   const seen = new Set<string>();
   const out: ItemTemplate[] = [];
   for (const rec of records) {
-    const col = norm(rec.collection || rec.slug);
+    const col = normalizeCollectionKey(rec.collection || rec.slug);
     if (known.has(col) || seen.has(rec.slug)) continue;
     seen.add(rec.slug);
     out.push(nftRecordToItem(rec));

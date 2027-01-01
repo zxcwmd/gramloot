@@ -6,6 +6,8 @@ import {
 import { useGame } from '../store/GameContext';
 import { fmt, dateKey } from '../lib/format';
 import { BIG_WINS_FEED, dailyBonusForStreak } from '../lib/data';
+import { useNftCatalog, representativeRecords, nftRecordToItem } from '../lib/nft';
+import { ItemVisual, RarityBadge } from '../components/ItemArt';
 import { getTelegramProfile } from '../lib/telegram';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -112,6 +114,9 @@ export default function Home() {
     return mine;
   }, [save.history]);
 
+  const nftCatalog = useNftCatalog();
+  const repRecords = useMemo(() => representativeRecords(nftCatalog.records), [nftCatalog.records]);
+
   const doClaimDaily = () => {
     const amount = claimDaily();
     if (amount != null) {
@@ -216,6 +221,39 @@ export default function Home() {
           </motion.article>
         ))}
       </section>
+
+      {/* ---------- Модели подарков из каталога ---------- */}
+      {repRecords.length > 0 && (
+        <section className="bg-panel border border-line rounded-[24px] p-4 sm:p-5 shadow-soft">
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="font-extrabold flex items-center gap-2">
+              <Gift size={18} className="text-accent2" /> Модели подарков в игре
+            </h3>
+            <button onClick={() => go('cases')} className="text-xs font-bold text-accent2 hover:text-white transition">
+              К кейсам
+            </button>
+          </div>
+          <p className="text-xs text-muted mb-3">
+            Эти же скачанные модели (Fragment/Telegram) используются в кейсах, слотах, апгрейдах и инвентаре — нажмите, чтобы открыть кейсы.
+          </p>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {repRecords.map((rec) => {
+              const item = nftRecordToItem(rec);
+              return (
+                <button
+                  key={rec.slug}
+                  onClick={() => go('cases')}
+                  className="shrink-0 w-[96px] flex flex-col items-center gap-1.5 bg-panel2 border border-line rounded-2xl p-2.5 hover:border-accent/50 active:scale-95 transition"
+                >
+                  <ItemVisual item={item} records={nftCatalog.records} size={60} />
+                  <span className="text-[11px] font-bold leading-tight line-clamp-1 w-full">{rec.name}</span>
+                  <RarityBadge rarity={item.rarity} small />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* ---------- История + Бонусы ---------- */}
       <section className="grid grid-cols-1 lg:grid-cols-5 gap-4">

@@ -8,7 +8,7 @@ import { useGame } from '../store/GameContext';
 import { CASES, ITEMS, RARITY_META } from '../lib/data';
 import { fmt } from '../lib/format';
 import { PageHeader } from '../components/UI';
-import { API_BASE, nftAssetUrl, type NftGiftRecord } from '../lib/nft';
+import { API_BASE, invalidateNftCatalog, nftAssetUrl, type NftGiftRecord } from '../lib/nft';
 import { RarityBadge } from '../components/ItemArt';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -280,6 +280,7 @@ export default function Admin() {
       const { status: st, data } = await apiFetch(`/api/admin/gifts/${encodeURIComponent(rec.id)}/retry-assets`, { method: 'POST' }, token);
       if (st === 200 && data?.ok) {
         pushToast({ title: 'Ассеты перезагружены', text: data.item.slug, kind: 'win' });
+        invalidateNftCatalog();
         void loadCatalog();
         void loadStatus(token);
       } else {
@@ -373,6 +374,7 @@ export default function Admin() {
       }, token);
       if (st === 200 && data?.ok) {
         pushToast({ title: 'Добавлено в каталог', text: data.item.slug, kind: 'win' });
+        invalidateNftCatalog();
         haptic('success', save?.settings?.haptics ?? true);
         void loadCatalog(); void loadStatus(token); void loadFragmentImports(token); void loadAudit(token);
       } else {
@@ -408,6 +410,7 @@ export default function Admin() {
       }, token);
       if (st === 200 && data?.ok && data.summary) {
         setFragAutoResult(data.summary);
+        invalidateNftCatalog();
         const s = data.summary;
         pushToast({
           title: autoConfirm ? 'Авто-синхронизация завершена' : 'Поиск моделей завершён',
@@ -432,6 +435,7 @@ export default function Admin() {
       const { status: st, data } = await apiFetch(`/api/admin/gifts/${encodeURIComponent(rec.slug)}`, { method: 'DELETE' }, token);
       if (st === 200 && data?.ok) {
         pushToast({ title: 'Удалено из каталога', text: rec.slug, kind: 'win' });
+        invalidateNftCatalog();
         void loadCatalog(); void loadStatus(token); void loadAudit(token); void loadFragmentImports(token);
       } else {
         pushToast({ title: 'Не удалось удалить', text: data?.message || `HTTP ${st}`, kind: 'lose' });

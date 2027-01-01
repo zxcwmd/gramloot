@@ -4,6 +4,9 @@ import { Dices, Gem, Star, Bell, Cherry, Clover, Crown, Coins, Play } from 'luci
 import { useGame } from '../store/GameContext';
 import { fmt } from '../lib/format';
 import { BetSelector, PageHeader, HistoryList, CoinAmount } from '../components/UI';
+import { ItemVisual } from '../components/ItemArt';
+import { useNftCatalog, representativeRecords, nftRecordToItem } from '../lib/nft';
+import { RARITY_META } from '../lib/data';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 
@@ -17,7 +20,7 @@ interface SlotSymbol {
   render: (size: number) => React.ReactNode;
 }
 
-const SYMBOLS: SlotSymbol[] = [
+const CLASSIC_SYMBOLS: SlotSymbol[] = [
   {
     id: 'seven', label: '7', color: '#67e8f9', glow: 'rgba(103,232,249,.8)', weight: 6, pay3: 100,
     render: (s) => <span className="font-black" style={{ fontSize: s, color: '#67e8f9', textShadow: '0 0 14px rgba(103,232,249,.9)' }}>7</span>,
@@ -52,24 +55,46 @@ const SYMBOLS: SlotSymbol[] = [
   },
 ];
 
-const TOTAL_WEIGHT = SYMBOLS.reduce((a, s) => a + s.weight, 0);
-
-function pickSymbol(): SlotSymbol {
-  let r = Math.random() * TOTAL_WEIGHT;
-  for (const s of SYMBOLS) {
+function pickSymbol(list: SlotSymbol[]): SlotSymbol {
+  const total = list.reduce((a, s) => a + s.weight, 0) || 1;
+  let r = Math.random() * total;
+  for (const s of list) {
     r -= s.weight;
     if (r <= 0) return s;
   }
-  return SYMBOLS[SYMBOLS.length - 1];
+  return list[list.length - 1];
 }
-function randomSymbol(): SlotSymbol {
-  return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+function randomSymbol(list: SlotSymbol[]): SlotSymbol {
+  return list[Math.floor(Math.random() * list.length)];
 }
 
 export default function Slots() {
   const { balance, spend, addBalance, recordRound, save, pushToast, go } = useGame();
+  const nftCatalog = useNftCatalog();
+  // единая библиотека моделей: классические символы + скачанные модели подарков (Fragment/Telegram)
+  const symbols = useMemo<SlotSymbol[]>(() => {
+    const weightByRarity: Record<string, number> = { mythic: 3, legendary: 5, epic: 8, rare: 12, common: 16 };
+    const payByRarity: Record<string, number> = { mythic: 80, legendary: 50, epic: 30, rare: 18, common: 12 };
+    const nftSymbols = representativeRecords(nftCatalog.records).slice(0, 12).map((rec) => {
+      const item = nftRecordToItem(rec);
+      const meta = RARITY_META[item.rarity];
+      return {
+        id: `nft-${rec.slug}`,
+        label: rec.name,
+        color: meta.color,
+        glow: meta.glow,
+        weight: weightByRarity[item.rarity] ?? 10,
+        pay3: payByRarity[item.rarity] ?? 15,
+        render: (s: number) => <ItemVisual item={item} records={nftCatalog.records} size={Math.round(s * 1.6)} />,
+      } satisfies SlotSymbol;
+    });
+    return [...CLASSIC_SYMBOLS, ...nftSymbols];
+  }, [nftCatalog.records]);
+  const symbolsRef = useRef(symbols);
+  symbolsRef.current = symbols;
+  const hasNftSymbols = symbols.length > CLASSIC_SYMBOLS.length;
   const [bet, setBet] = useState(250);
-  const [reels, setReels] = useState<SlotSymbol[]>([SYMBOLS[0], SYMBOLS[1], SYMBOLS[3]]);
+  const [reels, setReels] = useState<SlotSymbol[]>([CLASSIC_SYMBOLS[0], CLASSIC_SYMBOLS[1], CLASSIC_SYMBOLS[3]]);
   const [display, setDisplay] = useState<SlotSymbol[]>(reels);
   const [spinning, setSpinning] = useState<boolean[]>([false, false, false]);
   const [phase, setPhase] = useState<'idle' | 'spinning' | 'done'>('idle');
@@ -97,13 +122,13 @@ export default function Slots() {
     setLastWin(null);
     setPhase('spinning');
 
-    const finalReels = [pickSymbol(), pickSymbol(), pickSymbol()];
+    const finalReels = [pickSymbol(symbolsRef.current), pickSymbol(symbolsRef.current), pickSymbol(symbolsRef.current)];
     // пара иногда подкручиваем честно через веса уже учтена; оставляем чистую случайность
 
     setSpinning([true, true, true]);
     // быстрая смена символов во время прокрутки
     const tick = window.setInterval(() => {
-      setDisplay((prev) => prev.map((r, i) => (spinningRef.current[i] ? randomSymbol() : r)));
+      setDisplay((prev) => prev.map((r, i) => (spinningRef.current[i] ? randomSymbol(symbolsRef.current) : r)));
     }, 75);
     timers.current.push(tick as unknown as number);
 
@@ -165,7 +190,7 @@ export default function Slots() {
     spinningRef.current = spinning;
   }, [spinning]);
 
-  const payTable = useMemo(() => SYMBOLS.slice().sort((a, b) => b.pay3 - a.pay3), []);
+  const payTable = useMemo(() => symbols.slice().sort((a, b) => b.pay3 - a.pay3), [symbols]);
 
   return (
     <div>
@@ -273,6 +298,11 @@ export default function Slots() {
           <div className="bg-panel border border-line rounded-[24px] p-4 sm:p-5 shadow-soft">
             <h3 className="font-extrabold mb-1">Таблица выплат</h3>
             <p className="text-xs text-muted mb-3">За три одинаковых символа · пара любого символа — ×2</p>
+            {hasNftSymbols && (
+              <p className="text-[11px] font-bold mb-2" style={{ color: 'var(--accent2)' }}>
+                В барабанах также модели подарков из каталога (Fragment/Telegram)
+              </p>
+            )}
             <div className="flex flex-col gap-1.5">
               {payTable.map((s) => (
                 <div key={s.id} className="flex items-center gap-3 bg-panel2 border border-line rounded-xl px-3 py-2">

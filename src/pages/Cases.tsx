@@ -6,7 +6,7 @@ import { CASES, ITEM_BY_ID, RARITY_META, type CaseDef } from '../lib/data';
 import type { ItemTemplate, Rarity } from '../lib/types';
 import { fmt } from '../lib/format';
 import { ItemArt, ItemIcon, ItemVisual, RarityBadge } from '../components/ItemArt';
-import { useNftCatalog, useCaseCollections, dynamicNftItems, resolveOwnedItem } from '../lib/nft';
+import { useNftCatalog, useCaseCollections, dynamicNftItems, resolveOwnedItem, normalizeCollectionKey } from '../lib/nft';
 import { PageHeader, Modal, CoinAmount, EmptyState, HistoryList } from '../components/UI';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -93,9 +93,9 @@ export default function Cases() {
     (c: CaseDef): ItemTemplate[] => {
       const base = c.pool.map((id) => ITEM_BY_ID[id]).filter(Boolean) as ItemTemplate[];
       if (nftCatalog.records.length === 0) return base;
-      const cols = new Set(collectionsFor(c).map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, '')));
+      const cols = new Set(collectionsFor(c).map((x) => normalizeCollectionKey(x)));
       const extra = dynamicNftItems(nftCatalog.records).filter((i) =>
-        cols.has((i.nft?.collection || '').toLowerCase().replace(/[^a-z0-9]/g, '')),
+        cols.has(normalizeCollectionKey(i.nft?.collection || '')),
       );
       return [...base, ...extra];
     },
@@ -279,7 +279,7 @@ export default function Cases() {
                   animate={spinning ? { rotate: [0, -6, 6, 0] } : { y: [0, -5, 0] }}
                   transition={spinning ? { duration: 0.5, repeat: Infinity } : { duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <ItemArt item={{ icon: selected.icon, hue: selected.hue, rarity: 'rare' }} size={84} />
+                  <ItemVisual item={{ id: selected.id, name: selected.name, rarity: 'rare', value: selected.price, icon: selected.icon, hue: selected.hue, emoji: '🎁', nft: { collection: selected.nftCollections[0] ?? '', slug: '', sourceUrl: '' } }} records={nftCatalog.records} size={96} />
                 </motion.div>
                 <div>
                   <h2 className="text-xl font-black">{selected.name}</h2>
@@ -370,7 +370,7 @@ export default function Cases() {
                       <ItemArt item={{ icon: c.icon, hue: c.hue, rarity: 'epic' }} size={96} />
                       {highlight && (
                         <div className="absolute -right-8 -bottom-1 rotate-6 scale-[0.55] origin-bottom-right">
-                          <ItemArt item={highlight} size={64} />
+                          <ItemVisual item={highlight} records={nftCatalog.records} size={72} />
                         </div>
                       )}
                     </div>

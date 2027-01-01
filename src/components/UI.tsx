@@ -7,7 +7,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import type { ItemTemplate } from '../lib/types';
 import { ITEM_BY_ID } from '../lib/data';
-import { ItemArt, RarityBadge } from './ItemArt';
+import { ItemVisual, RarityBadge } from './ItemArt';
 
 export function CoinAmount({ amount, size = 'text-base', className = '' }: { amount: number; size?: string; className?: string }) {
   return (
@@ -195,7 +195,7 @@ export function ItemCard({
       } ${onClick ? 'cursor-pointer hover:border-accent/50' : ''}`}
       onClick={onClick}
     >
-      <ItemArt item={item} size={compact ? 56 : 72} />
+      <ItemVisual item={item} size={compact ? 56 : 72} />
       <div className="min-h-[34px] flex flex-col items-center justify-start w-full">
         <div className="font-bold text-sm leading-tight line-clamp-2">{item.name}</div>
         {source && <div className="text-[11px] text-soft mt-0.5 line-clamp-1">{source}</div>}

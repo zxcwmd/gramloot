@@ -5,6 +5,8 @@ import { useGame } from '../store/GameContext';
 import { fmt } from '../lib/format';
 import { BetSelector, PageHeader, HistoryList } from '../components/UI';
 import { FAKE_PLAYERS } from '../lib/data';
+import { ItemVisual } from '../components/ItemArt';
+import { useNftCatalog, representativeRecords, nftRecordToItem } from '../lib/nft';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 
@@ -50,6 +52,14 @@ export default function RocketPage() {
   const [autoAt, setAutoAt] = useState('2.00');
   const [fakeFeed, setFakeFeed] = useState<FakeCashout[]>([]);
   const [pastCrashes, setPastCrashes] = useState<number[]>(INITIAL_HISTORY);
+  const nftCatalog = useNftCatalog();
+  const repItems = useMemo(() => representativeRecords(nftCatalog.records).map((r) => nftRecordToItem(r)), [nftCatalog.records]);
+  const feedItemFor = (user: string) => {
+    if (repItems.length === 0) return null;
+    let h = 0;
+    for (const ch of user) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    return repItems[h % repItems.length];
+  };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number | null>(null);
@@ -465,9 +475,16 @@ export default function RocketPage() {
                       animate={{ opacity: 1, x: 0 }}
                       className="flex items-center gap-2.5 bg-panel2 border border-line rounded-xl px-3 py-2"
                     >
-                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-[11px] font-black text-white shrink-0">
-                        {f.user.replace('@', '').slice(0, 1).toUpperCase()}
-                      </span>
+                      {(() => {
+                        const fi = feedItemFor(f.user);
+                        return fi ? (
+                          <ItemVisual item={fi} records={nftCatalog.records} size={30} />
+                        ) : (
+                          <span className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-[11px] font-black text-white shrink-0">
+                            {f.user.replace('@', '').slice(0, 1).toUpperCase()}
+                          </span>
+                        );
+                      })()}
                       <span className="text-sm font-bold flex-1 truncate">{f.user}</span>
                       <span className="text-xs text-muted">×{f.at.toFixed(2)}</span>
                       <span className="text-xs font-extrabold text-emerald-300">+{fmt(Math.floor(f.bet * f.at))}</span>

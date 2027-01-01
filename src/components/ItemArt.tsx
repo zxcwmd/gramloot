@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ItemIconKind, ItemTemplate } from '../lib/types';
-import { resolveNftRecord, nftAssetUrl, type NftGiftRecord } from '../lib/nft';
+import { resolveNftRecord, useNftCatalog, nftAssetUrl, type NftGiftRecord } from '../lib/nft';
 import { RARITY_META } from '../lib/data';
 
 const ICONS: Record<ItemIconKind, typeof Send> = {
@@ -101,7 +101,8 @@ export function ItemVisual({
   records?: NftGiftRecord[];
 }) {
   const [broken, setBroken] = useState(false);
-  const rec = resolveNftRecord(item, records ?? []);
+  const catalog = useNftCatalog();
+  const rec = resolveNftRecord(item, records ?? catalog.records);
   const media = !broken ? nftAssetUrl(rec?.imageUrl) : null;
   const anim = !broken ? nftAssetUrl(rec?.animationUrl) : null;
 
@@ -118,7 +119,7 @@ export function ItemVisual({
           boxShadow: 'inset 0 2px 6px rgba(255,255,255,.35), inset 0 -8px 14px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.4)',
           border: '1px solid rgba(255,255,255,.18)',
         }}
-        title={rec ? `${rec.name}${rec.modelName ? ` · ${rec.modelName}` : ''} — оригинал Telegram` : item.name}
+        title={rec ? `${rec.name}${rec.modelName ? ` · ${rec.modelName}` : ''} — модель каталога GramLOOT` : item.name}
       >
         {anim ? (
           <video
