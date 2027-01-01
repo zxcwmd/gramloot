@@ -4,6 +4,7 @@ import path from 'node:path';
 import { TelegramClient } from 'teleproto';
 import { StringSession } from 'teleproto/sessions';
 import { config, serverRoot } from '../config.js';
+import { ensureSessionFileConfigured } from './envFile.js';
 
 /**
  * Интерактивный логин MTProto-аккаунта для GramLOOT NFT backend.
@@ -12,9 +13,9 @@ import { config, serverRoot } from '../config.js';
  *
  * Спросит номер телефона, код из Telegram и (если включён) пароль 2FA,
  * затем запишет сессию в server/.telegram-session. Укажите этот файл
- * через TELEGRAM_SESSION_FILE=.telegram-session в server/.env —
- * или вставьте строку из файла прямо в TELEGRAM_SESSION=...
+ * автоматически (TELEGRAM_SESSION_FILE=.telegram-session в server/.env).
  * Файл сессии — секрет: не коммитьте его (он уже в .gitignore).
+ * Альтернатива без телефона/кода: npm run telegram:login:qr
  */
 async function main() {
   if (!config.telegramApiId || !config.telegramApiHash) {
@@ -49,9 +50,9 @@ async function main() {
     const saved = session.save();
     const outFile = path.resolve(serverRoot, '.telegram-session');
     fs.writeFileSync(outFile, saved, { mode: 0o600 });
+    ensureSessionFileConfigured(serverRoot);
     console.log(`\nСессия сохранена в ${outFile}`);
-    console.log('В server/.env укажите: TELEGRAM_SESSION_FILE=.telegram-session');
-    console.log('(или вставьте строку сессии в TELEGRAM_SESSION=...). Файл не коммитить!');
+    console.log('TELEGRAM_SESSION_FILE в server/.env выставлен автоматически. Перезапустите backend. Файл не коммитить!');
   } finally {
     rl.close();
     try {

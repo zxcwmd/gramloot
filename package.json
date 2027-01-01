@@ -12,7 +12,10 @@
     "server:dev": "npm --prefix server run dev",
     "server:build": "npm --prefix server run build",
     "server:start": "node server/dist/index.js",
-    "telegram:login": "npm --prefix server run telegram:login"
+    "telegram:login": "npm --prefix server run telegram:login",
+    "setup": "node scripts/setup.mjs",
+    "dev:full": "node scripts/dev.mjs",
+    "telegram:login:qr": "npm --prefix server run telegram:login:qr"
   },
   "dependencies": {
     "@telegram-apps/sdk-react": "^3.3.1",

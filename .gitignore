@@ -4,9 +4,11 @@ server/dist/
 dist/
 server/.env
 server/.telegram-session
+server/.telegram-login.html
 .env
 assets/*.sqlite*
 assets/gifts/*
 !assets/gifts/.gitkeep
 *.tsbuildinfo
 .DS_Store
+gramloot-project.zip

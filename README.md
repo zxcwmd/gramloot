@@ -31,9 +31,20 @@ React 18 + TypeScript, Vite 5, Tailwind CSS 3, Framer Motion, Lucide, Telegram M
 
 ## Запуск
 
+Самый простой способ — без ручного заполнения `.env`:
+
+```bash
+npm run setup        # зависимости (если нет) + server/.env с автотокеном ADMIN_TOKEN
+npm run dev:full     # frontend + backend одной командой: http://localhost:5173
+```
+
+Или двойным кликом по `run.bat` (Windows) / `./run.sh` (Linux/macOS) — сделает то же самое.
+
+Ручной вариант, если нужен:
+
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # только frontend: http://localhost:5173
 npm run build    # продакшн-сборка в dist/
 npm run preview
 ```
@@ -79,39 +90,35 @@ GramLOOT умеет автоматически получать из офици�
 ### Настройка (пошагово)
 
 1. Получите `api_id` и `api_hash`: https://my.telegram.org → «API development tools».
-2. Подготовьте окружение сервера:
+2. Подготовьте окружение сервера одной командой — скрипт сам создаст
+   `server/.env`, сгенерирует случайный `ADMIN_TOKEN`, проставит порты и
+   `TELEGRAM_SESSION_FILE=.telegram-session`:
 
    ```bash
-   cp server/.env.example server/.env   # или .env.example в корне
+   npm run setup
    ```
 
-   И заполните как минимум: `ADMIN_TOKEN=<длинный секрет>`,
-   `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_BOT_TOKEN` (токен бота от
-   @BotFather — только для проверки initData).
-3. Авторизуйте MTProto-сессию (интерактивный логин: телефон → код → 2FA):
+   Вручную после этого остаются только (и то только для живой синхронизации NFT):
+   `TELEGRAM_API_ID` и `TELEGRAM_API_HASH` с my.telegram.org. Токен бота
+   (`TELEGRAM_BOT_TOKEN`) нужен лишь для проверки initData и для демо не обязателен.
+3. Авторизуйте MTProto-сессию — проще всего QR-кодом (телефон → код/пароль
+   вводить не нужно, если нет 2FA):
 
    ```bash
-   npm --prefix server run telegram:login
+   npm run telegram:login:qr
    ```
 
-   Команда запишет сессию в `server/.telegram-session` (файл уже в `.gitignore`).
-   В `server/.env` укажите `TELEGRAM_SESSION_FILE=.telegram-session`
-   (или вставьте строку из файла в `TELEGRAM_SESSION=`).
-4. Установите зависимости и запустите backend:
+   Отсканируйте QR в Telegram (Настройки → Устройства → Подключить устройство).
+   Скрипт сам запишет `server/.telegram-session` и выставит `TELEGRAM_SESSION_FILE`
+   в `server/.env`. Альтернатива с телефоном/кодом: `npm run telegram:login`.
+4. Запустите frontend и backend одной командой:
 
    ```bash
-   npm install --prefix server
-   npm run server:build   # или сразу dev-режим:
-   npm run server:dev     # API на http://localhost:8787, SQLite в assets/gramloot.sqlite
+   npm run dev:full       # frontend http://localhost:5173 + API http://localhost:8787
    ```
 
    Для production-сборки: `npm run server:build && npm run server:start`;
    для PostgreSQL задайте `DATABASE_URL=postgres://...` в `server/.env`.
-5. Запустите frontend (в dev-режиме Vite проксирует `/api` и `/assets` на порт 8787):
-
-   ```bash
-   npm run dev            # http://localhost:5173
-   ```
 
 6. Откройте в приложении «Админка NFT», введите `ADMIN_TOKEN`, нажмите
    «Синхронизировать». Модели скачаются в `assets/gifts/…`, и кейсы/апгрейдер
