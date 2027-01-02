@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="top-hat">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#94A3B8" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#94A3B8" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#475569" stop-opacity="1"/><stop offset="1" stop-color="#0F172A" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#E2E8F0" stop-opacity="1"/><stop offset="1" stop-color="#1E293B" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="228" rx="62" ry="10" fill="url(#ground)"/>
+    <path d="M78 168 L92 58 Q96 40 128 40 Q160 40 164 58 L178 168 Z" fill="url(#body)"/>
+    <ellipse cx="128" cy="170" rx="94" ry="26" fill="url(#accent)"/>
+    <ellipse cx="128" cy="164" rx="94" ry="22" fill="#0F172A" opacity="0.35"/>
+    <path d="M83 138 H173 L176 158 H80 Z" fill="#1E293B" opacity="0.85"/>
+    <ellipse cx="112" cy="72" rx="12" ry="20" fill="#ffffff" opacity="0.22" transform="rotate(10 112 72)"/>
+    <rect x="120" y="142" width="16" height="12" rx="3" fill="#E2E8F0" opacity="0.9"/>
+  
+  <circle cx="28.4" cy="65.6" r="2.7" fill="#94A3B8" opacity="0.45"/><circle cx="77.9" cy="29.4" r="2.6" fill="#94A3B8" opacity="0.39"/><circle cx="135.7" cy="25.9" r="1.5" fill="#94A3B8" opacity="0.41"/><circle cx="79.2" cy="102.0" r="1.8" fill="#94A3B8" opacity="0.42"/><circle cx="88.9" cy="64.1" r="3.0" fill="#94A3B8" opacity="0.71"/><circle cx="120.6" cy="200.0" r="2.5" fill="#94A3B8" opacity="0.72"/><circle cx="27.1" cy="104.6" r="2.0" fill="#94A3B8" opacity="0.30"/>
+</svg>

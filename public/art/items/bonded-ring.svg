@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="bonded-ring">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#FDE68A" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#FDE68A" stop-opacity="1"/><stop offset="1" stop-color="#B45309" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#FBBF24" stop-opacity="1"/><stop offset="1" stop-color="#92400E" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="226" rx="50" ry="8" fill="url(#ground)"/>
+    <circle cx="128" cy="152" r="56" fill="none" stroke="url(#body)" stroke-width="18"/>
+    <circle cx="128" cy="152" r="56" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+    <path d="M128 62 L160 98 L128 128 L96 98 Z" fill="url(#accent)" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M128 62 L160 98 L128 110 Z" fill="#ffffff" opacity="0.35"/>
+    <path d="M96 98 H160" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.5"/>
+    <circle cx="100" cy="112" r="5" fill="#ffffff" opacity="0.6"/>
+    <ellipse cx="104" cy="192" rx="12" ry="6" fill="#ffffff" opacity="0.2"/>
+  
+  <circle cx="150.5" cy="136.1" r="1.6" fill="#FDE68A" opacity="0.73"/><circle cx="47.1" cy="30.2" r="2.5" fill="#FDE68A" opacity="0.58"/><circle cx="71.0" cy="32.8" r="3.0" fill="#FDE68A" opacity="0.39"/><circle cx="196.4" cy="180.3" r="2.3" fill="#FDE68A" opacity="0.73"/><circle cx="216.3" cy="142.9" r="2.9" fill="#FDE68A" opacity="0.55"/><circle cx="185.5" cy="53.1" r="2.6" fill="#FDE68A" opacity="0.52"/><circle cx="63.7" cy="199.6" r="3.6" fill="#FDE68A" opacity="0.42"/>
+</svg>

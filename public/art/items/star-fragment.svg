@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="star-fragment">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#22D3EE" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#38BDF8" stop-opacity="1"/><stop offset="1" stop-color="#1D4ED8" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#A5F3FC" stop-opacity="1"/><stop offset="1" stop-color="#0EA5E9" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="228" rx="62" ry="10" fill="url(#ground)"/>
+    <path d="M128 42 L153 101 L217 108 L169 151 L182 214 L128 182 L74 214 L87 151 L39 108 L103 101 Z"
+      fill="url(#body)" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.5"/>
+    <path d="M128 62 L146 104 L192 109 L157 140 L166 186 L128 163 L90 186 L99 140 L64 109 L110 104 Z"
+      fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+    <ellipse cx="108" cy="96" rx="20" ry="13" fill="#ffffff" opacity="0.28" transform="rotate(-28 108 96)"/>
+  
+  <circle cx="98.1" cy="183.2" r="1.4" fill="#22D3EE" opacity="0.37"/><circle cx="106.5" cy="35.6" r="3.1" fill="#22D3EE" opacity="0.67"/><circle cx="77.3" cy="83.6" r="2.0" fill="#22D3EE" opacity="0.46"/><circle cx="150.4" cy="150.6" r="2.7" fill="#22D3EE" opacity="0.59"/><circle cx="57.2" cy="83.2" r="1.6" fill="#22D3EE" opacity="0.43"/><circle cx="52.4" cy="206.6" r="1.7" fill="#22D3EE" opacity="0.58"/><circle cx="149.0" cy="59.4" r="1.4" fill="#22D3EE" opacity="0.35"/>
+</svg>

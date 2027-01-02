@@ -1,0 +1,27 @@
+# зависимости
+node_modules/
+
+# сборка
+dist/
+backend/dist/
+
+# локальная база, загруженные изображения, резервные копии
+backend/storage/
+*.db
+*.db-wal
+*.db-shm
+
+# окружение и секреты
+.env
+.env.local
+.env.*.local
+
+# логи и служебные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+.vitest/
+.idea/
+.vscode/

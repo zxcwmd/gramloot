@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="nail-bracelet">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#CBD5E1" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#CBD5E1" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#CBD5E1" stop-opacity="1"/><stop offset="1" stop-color="#334155" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#E2E8F0" stop-opacity="1"/><stop offset="1" stop-color="#475569" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="224" rx="68" ry="10" fill="url(#ground)"/>
+    <ellipse cx="128" cy="128" rx="76" ry="70" fill="none" stroke="url(#body)" stroke-width="16"/>
+    <ellipse cx="128" cy="128" rx="76" ry="70" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+    <circle cx="204.0" cy="128.0" r="9" fill="#94A3B8" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="189.5" cy="169.1" r="9" fill="#E2E8F0" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="151.5" cy="194.6" r="9" fill="#94A3B8" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="104.5" cy="194.6" r="9" fill="#E2E8F0" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="66.5" cy="169.1" r="9" fill="#94A3B8" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="52.0" cy="128.0" r="9" fill="#E2E8F0" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="66.5" cy="86.9" r="9" fill="#94A3B8" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="104.5" cy="61.4" r="9" fill="#E2E8F0" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="151.5" cy="61.4" r="9" fill="#94A3B8" stroke="#ffffff" stroke-opacity="0.35"/><circle cx="189.5" cy="86.9" r="9" fill="#E2E8F0" stroke="#ffffff" stroke-opacity="0.35"/>
+    <circle cx="128" cy="58" r="16" fill="url(#accent)" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>
+    <circle cx="122" cy="52" r="4" fill="#ffffff" opacity="0.7"/>
+  
+  <circle cx="141.9" cy="88.9" r="3.3" fill="#CBD5E1" opacity="0.58"/><circle cx="155.8" cy="195.7" r="2.8" fill="#CBD5E1" opacity="0.70"/><circle cx="199.7" cy="104.2" r="1.4" fill="#CBD5E1" opacity="0.37"/><circle cx="123.5" cy="101.1" r="1.8" fill="#CBD5E1" opacity="0.72"/><circle cx="111.8" cy="76.2" r="2.7" fill="#CBD5E1" opacity="0.80"/><circle cx="80.4" cy="191.1" r="2.2" fill="#CBD5E1" opacity="0.35"/><circle cx="44.6" cy="161.2" r="1.5" fill="#CBD5E1" opacity="0.32"/>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="gram-coin">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#38BDF8" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#38BDF8" stop-opacity="1"/><stop offset="1" stop-color="#075985" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#7DD3FC" stop-opacity="1"/><stop offset="1" stop-color="#0EA5E9" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="222" rx="56" ry="9" fill="url(#ground)"/>
+    <circle cx="128" cy="128" r="82" fill="url(#accent)" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3"/>
+    <circle cx="128" cy="128" r="68" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="10 8"/>
+    <circle cx="128" cy="128" r="54" fill="url(#body)" opacity="0.25"/>
+    <path d="M128 84 L142 114 L174 128 L142 142 L128 172 L114 142 L82 128 L114 114 Z" fill="#ffffff" opacity="0.85"/>
+    <ellipse cx="100" cy="98" rx="16" ry="9" fill="#ffffff" opacity="0.4" transform="rotate(-30 100 98)"/>
+    <text x="128" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" opacity="0.9">G</text>
+  
+  <circle cx="202.9" cy="89.1" r="1.8" fill="#38BDF8" opacity="0.55"/><circle cx="203.6" cy="24.8" r="2.0" fill="#38BDF8" opacity="0.49"/><circle cx="64.6" cy="181.9" r="1.6" fill="#38BDF8" opacity="0.32"/><circle cx="26.5" cy="210.0" r="2.0" fill="#38BDF8" opacity="0.32"/><circle cx="159.4" cy="202.6" r="1.9" fill="#38BDF8" opacity="0.68"/><circle cx="102.6" cy="99.6" r="3.5" fill="#38BDF8" opacity="0.45"/><circle cx="194.3" cy="139.9" r="3.4" fill="#38BDF8" opacity="0.50"/>
+</svg>

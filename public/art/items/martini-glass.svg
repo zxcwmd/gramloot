@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="martini-glass">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#38BDF8" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#38BDF8" stop-opacity="1"/><stop offset="1" stop-color="#0C4A6E" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#7DD3FC" stop-opacity="1"/><stop offset="1" stop-color="#22C55E" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="232" rx="48" ry="8" fill="url(#ground)"/>
+    <path d="M52 66 H204 L128 152 Z" fill="url(#body)" opacity="0.32" stroke="#ffffff" stroke-opacity="0.6" stroke-width="3"/>
+    <path d="M70 82 H186 L128 142 Z" fill="url(#accent)" opacity="0.85"/>
+    <rect x="124" y="150" width="8" height="56" rx="4" fill="#ffffff" opacity="0.6"/>
+    <ellipse cx="128" cy="208" rx="38" ry="8" fill="#ffffff" opacity="0.35"/>
+    <circle cx="170" cy="96" r="13" fill="#22C55E" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2"/>
+    <path d="M170 62 L186 44" stroke="#ffffff" stroke-opacity="0.7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="96" cy="92" r="3" fill="#ffffff" opacity="0.8"/>
+  
+  <circle cx="141.9" cy="88.9" r="3.3" fill="#38BDF8" opacity="0.58"/><circle cx="155.8" cy="195.7" r="2.8" fill="#38BDF8" opacity="0.70"/><circle cx="199.7" cy="104.2" r="1.4" fill="#38BDF8" opacity="0.37"/><circle cx="123.5" cy="101.1" r="1.8" fill="#38BDF8" opacity="0.72"/><circle cx="111.8" cy="76.2" r="2.7" fill="#38BDF8" opacity="0.80"/><circle cx="80.4" cy="191.1" r="2.2" fill="#38BDF8" opacity="0.35"/><circle cx="44.6" cy="161.2" r="1.5" fill="#38BDF8" opacity="0.32"/>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="lucky-clover">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#4ADE80" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#4ADE80" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#4ADE80" stop-opacity="1"/><stop offset="1" stop-color="#14532D" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#22C55E" stop-opacity="1"/><stop offset="1" stop-color="#166534" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="228" rx="62" ry="10" fill="url(#ground)"/>
+    <path d="M128 128 C100 108 78 92 84 70 C90 50 118 48 128 74 C138 48 166 50 172 70 C178 92 156 108 128 128 Z" fill="url(#body)"/>
+    <path d="M128 128 C156 108 178 92 172 70 C166 50 138 48 128 74 C118 48 90 50 84 70 C78 92 100 108 128 128 Z" fill="url(#body)" opacity="0.75"/>
+    <path d="M128 128 C100 148 78 164 84 186 C90 206 118 208 128 182 C138 208 166 206 172 186 C178 164 156 148 128 128 Z" fill="url(#accent)"/>
+    <path d="M128 130 L120 200" stroke="#14532D" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+    <ellipse cx="108" cy="82" rx="14" ry="9" fill="#ffffff" opacity="0.35" transform="rotate(-30 108 82)"/>
+  
+  <circle cx="38.2" cy="212.5" r="2.4" fill="#4ADE80" opacity="0.66"/><circle cx="209.4" cy="113.0" r="2.7" fill="#4ADE80" opacity="0.64"/><circle cx="135.4" cy="68.5" r="3.4" fill="#4ADE80" opacity="0.66"/><circle cx="51.9" cy="40.7" r="2.1" fill="#4ADE80" opacity="0.45"/><circle cx="164.1" cy="109.5" r="2.8" fill="#4ADE80" opacity="0.40"/><circle cx="25.0" cy="122.1" r="1.2" fill="#4ADE80" opacity="0.43"/><circle cx="162.1" cy="80.4" r="2.6" fill="#4ADE80" opacity="0.65"/>
+</svg>

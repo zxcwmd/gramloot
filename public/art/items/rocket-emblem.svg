@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="rocket-emblem">
+  <defs>
+    
+  <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+    <stop offset="70%" stop-color="#38BDF8" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+  </radialGradient>
+    
+  <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+    <stop offset="70%" stop-color="#000000" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+    
+  <linearGradient id="body" gradientTransform="rotate(150 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.45" stop-color="#229ED9" stop-opacity="1"/><stop offset="1" stop-color="#0B3B5A" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="accent" gradientTransform="rotate(160 0.5 0.5)">
+    <stop offset="0" stop-color="#BAE6FD" stop-opacity="1"/><stop offset="1" stop-color="#0369A1" stop-opacity="1"/>
+  </linearGradient>
+    
+  <linearGradient id="shine" gradientTransform="rotate(90 0.5 0.5)">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="128" rx="120" ry="120" fill="url(#aura)" opacity="0.5"/>
+  
+    <ellipse cx="128" cy="228" rx="62" ry="10" fill="url(#ground)"/>
+    <circle cx="128" cy="128" r="86" fill="url(#body)" opacity="0.9"/>
+    <circle cx="128" cy="128" r="86" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+    <circle cx="128" cy="128" r="70" fill="#0B3B5A" opacity="0.5"/>
+    <path d="M128 58 C152 86 160 116 152 152 L128 182 L104 152 C96 116 104 86 128 58 Z" fill="url(#accent)"/>
+    <path d="M128 58 C140 84 146 112 140 144 L128 162 L116 144 C110 112 116 84 128 58 Z" fill="#ffffff" opacity="0.25"/>
+    <circle cx="128" cy="120" r="14" fill="#0B111B" opacity="0.7" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.5"/>
+    <path d="M104 158 L84 180 L112 172 Z" fill="#BAE6FD" opacity="0.9"/>
+    <path d="M152 158 L172 180 L144 172 Z" fill="#0369A1" opacity="0.9"/>
+    <path d="M104 156 q24 16 48 0" stroke="#ffffff" stroke-opacity="0.4" stroke-width="3" fill="none"/>
+  
+  <circle cx="120.0" cy="136.0" r="2.4" fill="#38BDF8" opacity="0.75"/><circle cx="23.1" cy="215.7" r="3.0" fill="#38BDF8" opacity="0.69"/><circle cx="138.5" cy="93.9" r="1.7" fill="#38BDF8" opacity="0.69"/><circle cx="136.9" cy="25.9" r="2.3" fill="#38BDF8" opacity="0.66"/><circle cx="84.5" cy="79.7" r="2.1" fill="#38BDF8" opacity="0.61"/><circle cx="66.4" cy="98.8" r="3.2" fill="#38BDF8" opacity="0.47"/><circle cx="96.8" cy="210.3" r="1.5" fill="#38BDF8" opacity="0.34"/>
+</svg>
